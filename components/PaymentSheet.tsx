@@ -33,7 +33,7 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
 
   async function pay() {
     if (!session) return;
-    if (!agreed) return setError("위 내용에 동의해야 풀이를 만들 수 있어요.");
+    if (!agreed) return setError("동의해야 풀이를 만들 수 있어요.");
     setBusy(true);
     setError("");
     try {
@@ -66,15 +66,16 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
           <span>{session?.orderName ?? "주문 준비 중"}</span>
           <strong className="text-2xl tabular-nums">{session ? `${session.amount.toLocaleString("ko-KR")}원` : ""}</strong>
         </p>
-        <label className="mt-4 flex cursor-pointer gap-3 rounded-2xl bg-paper p-4 text-[14px] leading-normal">
-          <input id="agree" type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(""); }} className="check" />
-          <span>
-            풀이를 만들려고 나와 상대의 이름, 사주, 고민을 미국 AI 회사 Anthropic에 보내는 데 동의해요. 만 14세 이상이에요.
-            {api.privacyHref && <> <a href={api.privacyHref} target="_blank" rel="noopener" className="underline underline-offset-2">자세히</a></>}
-          </span>
-        </label>
+        {/* 받는 곳, 항목, 기간은 처리방침의 "국외로 보내는 정보"에 있다 */}
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-2 text-[14px]">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+            <input id="agree" type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(""); }} className="check" />
+            <span>개인정보 국외 이전 동의 <span className="whitespace-nowrap">(만 14세 이상)</span></span>
+          </label>
+          {api.privacyHref && <a href={`${api.privacyHref}#overseas`} target="_blank" rel="noopener" className="shrink-0 py-3 text-soft underline underline-offset-2">보기</a>}
+        </div>
         {error && <p role="alert" className="mt-3 text-sm text-red">{error}</p>}
-        <button onClick={pay} disabled={!session || busy} className="btn mt-4 w-full">
+        <button onClick={pay} disabled={!session || busy} className="btn mt-2 w-full">
           {busy ? "확인 중" : "테스트로 결제하기"}
         </button>
         <button onClick={() => dialog.current?.close()} className="mt-1 h-12 w-full text-[15px] font-semibold text-soft">다음에 할게</button>

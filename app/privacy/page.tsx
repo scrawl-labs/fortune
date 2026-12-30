@@ -24,8 +24,8 @@ export default function Privacy() {
           <dt>기간</dt><dd>입력한 내용은 풀이를 만든 뒤 남기지 않습니다. 만든 풀이는 다시 불러올 수 있도록 서버 메모리에 최대 1시간 두고 지웁니다.</dd>
         </dl>
 
-        <h2>3. 국외로 보내는 정보</h2>
-        <p>1:1 풀이를 쓰는 데 미국 Anthropic의 AI를 이용합니다. 이용자의 동의를 받아 보냅니다.</p>
+        <h2 id="overseas">3. 국외로 보내는 정보</h2>
+        <p>1:1 풀이를 쓰는 데 미국 Anthropic의 AI를 이용합니다. 결제 창의 "개인정보 국외 이전 동의"에 체크한 경우에만 아래 내용으로 보냅니다.</p>
         <dl className="mt-4">
           <dt>받는 곳</dt><dd>Anthropic, PBC (문의: privacy@anthropic.com)</dd>
           <dt>국가</dt><dd>미국</dd>
