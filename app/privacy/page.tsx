@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OPERATOR, PRIVACY_DATE } from "@/lib/operator";
 
-export const metadata: Metadata = { title: "개인정보처리방침 | 연애 대책회의" };
+export const metadata: Metadata = { title: "개인정보처리방침 | 무슨 일 있어?" };
 
 const TODO = <mark className="bg-[#fde9c8] px-1">출시 전에 채워야 해요</mark>;
 
@@ -11,7 +11,7 @@ export default function Privacy() {
     <main className="h-full overflow-y-auto">
       <article className="mx-auto max-w-[640px] px-5 pt-11 pb-24 leading-relaxed [&_dd]:mb-3 [&_dt]:font-semibold [&_h2]:mt-11 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_p+p]:mt-2">
         <h1 className="text-[32px] leading-tight font-bold tracking-[-0.03em]">개인정보처리방침</h1>
-        <p className="mt-4 text-soft">연애 대책회의는 입력한 내용을 풀이에만 쓰고 데이터베이스에 저장하지 않습니다.</p>
+        <p className="mt-4 text-soft">‘무슨 일 있어?’는 입력한 내용을 풀이에만 쓰고 데이터베이스에 저장하지 않습니다.</p>
 
         <h2>1. 무료 단톡방</h2>
         <p>고민, 이름, 성별, 생년월일, 태어난 시간은 이용자의 브라우저 안에서만 계산하며 서버로 보내지 않습니다. 새로고침하거나 창을 닫으면 사라집니다.</p>

@@ -29,7 +29,7 @@ export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid 
 
   return (
     <section className="relative flex h-full flex-col">
-      <ChatHeader title="연애 대책회의" sub="3명" faces={["nuna", "chingu"]} onBack={onBack} />
+      <ChatHeader title="무슨 일 있어?" sub="3명" faces={["nuna", "chingu"]} onBack={onBack} />
       <ChatLog messages={visible} typing={typing} gender={gender} onSkip={done ? undefined : skip}>
         {/* 도움이 필요한 고민에는 결제를 권하지 않는다 */}
         {done && result.kind === "chat" && (
