@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Api, ChatMessage, Gender, PreviewResult, Who } from "@/lib/types";
 import { ctaOf, taglineOf } from "@/lib/persona";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 import { Face } from "./Face";
 import { PaymentSheet } from "./PaymentSheet";
 
-export function GroupChat({ api, gender, result, replay, onBack, onPaid }: {
+export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid }: {
   api: Api;
   gender: Gender;
   result: PreviewResult;
   replay: boolean;
+  /** 대화를 끝까지 봤다. 다시 들어오면 처음부터 재생하지 않는다 */
+  onSeen: () => void;
   onBack: () => void;
   onPaid: (who: Who, token: string) => void;
 }) {
@@ -20,6 +22,9 @@ export function GroupChat({ api, gender, result, replay, onBack, onPaid }: {
     [result],
   );
   const { visible, typing, done, skip } = useReveal(messages, replay);
+  useEffect(() => {
+    if (done && replay) onSeen();
+  }, [done, replay, onSeen]);
   const [buying, setBuying] = useState<Who | null>(null);
 
   return (

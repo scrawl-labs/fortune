@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import type { Birth, BirthInput, Calendar, Gender } from "@/lib/types";
 import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
 import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
 
 const STEPS = ["고민", "나", "상대"];
+export const LAST_STEP = STEPS.length - 1;
 const title = "pt-9 text-[28px] font-bold leading-[1.35] tracking-[-0.03em] outline-none";
 
 type Draft = { birth: string; calendar: Calendar; time: string; unknown: boolean };
@@ -19,7 +19,13 @@ const draftOf = (b?: Partial<Birth> | null): Draft => ({
 });
 const birthOf = (d: Draft) => ({ birth: d.birth, calendar: d.calendar, time: d.unknown ? null : d.time });
 
-export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>; onSubmit: (v: BirthInput) => Promise<void> }) {
+export function BirthForm({ initial, step, onNext, onBack, onSubmit }: {
+  initial: Partial<BirthInput>;
+  step: number;
+  onNext: () => void;
+  onBack: () => void;
+  onSubmit: (v: BirthInput) => Promise<void>;
+}) {
   const [concern, setConcern] = useState(initial.concern ?? "");
   const [name, setName] = useState(initial.name ?? "");
   const [gender, setGender] = useState<Gender | undefined>(initial.gender);
@@ -30,21 +36,22 @@ export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [step, setStep] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const me = { ...birthOf(mine), name, gender };
   const partner = { name: theirName, birth: skip ? null : birthOf(theirs) };
-  const last = step === STEPS.length - 1;
+  const last = step === LAST_STEP;
 
-  function go(to: number) {
+  // 단계가 바뀌면 맨 위로 올리고 제목으로 초점을 옮긴다. 브라우저 뒤로 가기로 바뀌어도 같다
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
     setError("");
-    // 새 단계의 제목으로 초점을 옮겨야 하므로 화면을 바로 바꾼다
-    flushSync(() => setStep(to));
     form.current?.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
-  }
+  }, [step]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,11 +59,12 @@ export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>;
     setError("");
     try {
       [() => parseConcern(concern), () => parseMe(me), () => parsePartner(partner)][step]();
-      if (!last) return go(step + 1);
+      if (!last) return onNext();
       setBusy(true);
       await onSubmit(parseInput({ ...me, concern, partner }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "다시 시도해 주세요.");
+    } finally {
       setBusy(false);
     }
   }
@@ -133,7 +141,7 @@ export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>;
         {error && <p role="alert" className="mb-3 text-sm text-red">{error}</p>}
         <div className="flex gap-2.5">
           {step > 0 && (
-            <button type="button" disabled={busy} onClick={() => go(step - 1)} className="btn-line flex-1">이전</button>
+            <button type="button" onClick={onBack} className="btn-line flex-1">이전</button>
           )}
           <button disabled={busy} className="btn flex-1">{!last ? "다음" : busy ? "단톡방 여는 중" : "단톡방 열기"}</button>
         </div>

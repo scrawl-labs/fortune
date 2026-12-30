@@ -2,49 +2,56 @@
 
 import { useState } from "react";
 import type { Api, BirthInput, PreviewResult, Who } from "@/lib/types";
-import { BirthForm } from "./BirthForm";
+import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
 import { PrivateChat } from "./PrivateChat";
+import { useBackStack } from "./useBackStack";
 
-type Screen =
-  | { name: "form" }
-  | { name: "group"; result: PreviewResult; replay: boolean }
-  | { name: "private"; who: Who; token: string; result: PreviewResult };
+/** 화면 번호. 0부터 LAST_STEP까지는 입력 단계 */
+const GROUP = LAST_STEP + 1;
+const PRIVATE = GROUP + 1;
 
 export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> }) {
   const [input, setInput] = useState<Partial<BirthInput>>(initial ?? {});
-  const [screen, setScreen] = useState<Screen>({ name: "form" });
+  const [result, setResult] = useState<PreviewResult | null>(null);
+  const [replay, setReplay] = useState(true);
+  const [paid, setPaid] = useState<{ who: Who; token: string } | null>(null);
+  const { view, push, back, isAt } = useBackStack();
 
   return (
     <main className="mx-auto h-dvh w-full max-w-[520px] overflow-hidden">
-      {screen.name === "form" && (
+      {view <= LAST_STEP && (
         <BirthForm
           initial={input}
+          step={view}
+          onNext={() => push(view + 1)}
+          onBack={back}
           onSubmit={async (next) => {
-            const result = await api.preview(next);
+            const r = await api.preview(next);
+            if (!isAt(LAST_STEP)) return; // 기다리는 동안 이전 단계로 돌아갔다
             setInput(next);
-            setScreen({ name: "group", result, replay: true });
+            setResult(r);
+            setReplay(true);
+            push(GROUP);
           }}
         />
       )}
-      {screen.name === "group" && (
+      {view === GROUP && result && (
         <GroupChat
           api={api}
           gender={input.gender!}
-          result={screen.result}
-          replay={screen.replay}
-          onBack={() => setScreen({ name: "form" })}
-          onPaid={(who, token) => setScreen({ name: "private", who, token, result: screen.result })}
+          result={result}
+          replay={replay}
+          onSeen={() => setReplay(false)}
+          onBack={back}
+          onPaid={(who, token) => {
+            setPaid({ who, token });
+            push(PRIVATE);
+          }}
         />
       )}
-      {screen.name === "private" && (
-        <PrivateChat
-          api={api}
-          input={input as BirthInput}
-          who={screen.who}
-          token={screen.token}
-          onBack={() => setScreen({ name: "group", result: screen.result, replay: false })}
-        />
+      {view === PRIVATE && paid && (
+        <PrivateChat key={paid.token} api={api} input={input as BirthInput} who={paid.who} token={paid.token} onBack={back} />
       )}
     </main>
   );
