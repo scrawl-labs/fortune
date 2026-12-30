@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Api, BirthInput, ChatMessage, Gender, ReadingResult, Who } from "@/lib/types";
 import { nameOf, taglineOf } from "@/lib/persona";
-import { Face } from "./Face";
+import { Bust } from "./Face";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 
 export function PrivateChat({ api, input, who, token, onBack }: {
@@ -87,18 +87,19 @@ function Waiting() {
   return <p key={i} role="status" className="mt-3 ml-[54px] animate-rise text-[13px] text-soft">{WAITING[i]}</p>;
 }
 
-/** 회의가 끝나고 남는 종이 한 장. 두 캐릭터가 같은 결론을 냈다는 표시 */
+/** 마지막에 남는 한 장. 두 캐릭터가 같은 결론을 팻말로 같이 들고 있다 */
 function Verdict({ text, gender }: { text: string; gender: Gender }) {
   return (
-    <figure className="mb-6 -rotate-1 rounded-[4px] bg-sun px-6 pt-6 pb-5 text-left font-display shadow-[0_18px_30px_-18px_#1c1f2566]">
-      <h2 className="text-[20px] font-bold">오늘의 대책</h2>
-      <p className="mt-3 text-[28px] leading-[1.35] font-bold">{text.replace(/[.\s]+$/, "")}.</p>
-      <figcaption className="mt-6 flex items-center justify-end gap-2.5 text-[18px] font-bold">
-        {nameOf("nuna", gender)}, {nameOf("chingu", gender)} 의견 일치
-        <span className="flex -space-x-2">
-          {(["nuna", "chingu"] as const).map((w) => <Face key={w} who={w} className="size-10 rounded-full" />)}
-        </span>
-      </figcaption>
+    <figure className="mb-6 overflow-hidden rounded-[28px] bg-sun px-4 pt-5 pb-4">
+      <div className="-mb-[30px] flex justify-center gap-3">
+        <Bust who="nuna" className="w-[132px]" />
+        <Bust who="chingu" className="w-[132px]" />
+      </div>
+      <div className="relative rounded-[20px] border-[2.5px] border-ink bg-white px-5 pt-5 pb-6">
+        <h2 className="font-display text-[22px] leading-none font-bold">오늘의 결론</h2>
+        <p className="mt-3 text-[23px] leading-[1.4] font-bold tracking-[-0.03em] text-balance break-keep">{text.replace(/[.\s]+$/, "")}</p>
+      </div>
+      <figcaption className="mt-3 text-[14px] font-medium">{nameOf("nuna", gender)}도 {nameOf("chingu", gender)}도 같은 생각이야</figcaption>
     </figure>
   );
 }
