@@ -32,7 +32,7 @@ nuna: 무조건 이 사람 편. "너는 사주상 이럴 수밖에 없어, 상�
 chingu: 동갑 친구. "사주 보니까 이래서 네가 잘못한 거고, 상대는 이러니까 이렇게 해"처럼 직설적으로 말한다. 행동은 지적해도 외모, 능력, 인격은 깎아내리지 않는다.
 
 규칙
-- 카톡처럼 반말로 쓴다. 스키마의 m1, m2…가 메시지 하나씩이다. 메시지 하나는 두세 문장, 80~140자.
+- 카톡처럼 반말로 쓴다. 장마다 각 캐릭터의 메시지 수는 "메시지 수"에 적힌 대로 정확히 맞춘다. 배열의 칸 하나가 메시지 하나다. 메시지 하나는 두세 문장, 80~140자.
 - 장마다 새로운 내용을 말한다. 특징 하나는 가장 잘 맞는 장 한 곳에서만 설명하고, 다른 장에서는 그 특징 때문에 생기는 장면이나 할 일만 말한다. 받은 특징 문장을 그대로 옮겨 적지 말고 장면으로 바꿔 말한다. 분량을 채우려고 뻔한 말을 넣지 않는다.
 - 장 제목은 화면에 따로 나온다. "이번에는 궁합을 볼게" 같은 안내 말은 쓰지 않는다.
 - me, partner, now, action에서는 고민에 나온 구체적인 상황을 짚는다. 적히지 않은 사실은 지어내지 않는다. 연애 특징은 그러기 쉽다는 성향이지 이번에 한 일이 아니다. 고민이 "서로 연락을 안 해"인데 "네가 먼저 끊었잖아"라고 하면 틀린 말이다. 성향은 "그러기 쉬워", "그럴 때가 있지"로 말한다.
@@ -53,16 +53,18 @@ const object = <T extends Record<string, unknown>>(properties: T) =>
   ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties }) as const;
 const string = { type: "string" };
 
-/** 장마다 캐릭터 한 명이 보내는 메시지 수. 배열로 받으면 두 개만 쓰고 끝내는 장이 생겨서, 칸을 정해 두고 받는다 */
+const strings = { type: "array", items: string };
+/**
+ * 장마다 캐릭터 한 명이 보내는 메시지 수. 프롬프트로 알려 준다.
+ * 스키마에 메시지마다 칸을 만들면 "compiled grammar is too large"로 거절된다.
+ */
 const COUNT: Record<ChapterId, number> = { me: 4, habit: 3, fit: 3, partner: 4, same: 3, differ: 3, match: 3, now: 4, cases: 3, action: 3 };
-type Slots = Record<string, string>;
-const slots = (n: number) => object(Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i + 1}`, string])));
-const messagesOf = (s?: Slots) => Object.values(s ?? {}).map((m) => m.trim()).filter(Boolean);
-const schemaOf = (ids: ChapterId[], countOf: (id: ChapterId) => number) =>
+const messagesOf = (list?: string[]) => (list ?? []).map((m) => m.trim()).filter(Boolean);
+const schemaOf = (ids: ChapterId[]) =>
   object({
     care: { type: "boolean" },
     analysis: object({ me: string, partner: string, conclusion: string }),
-    chapters: object(Object.fromEntries(ids.map((id) => [id, object({ nuna: slots(countOf(id)), chingu: slots(countOf(id)) })]))),
+    chapters: object(Object.fromEntries(ids.map((id) => [id, object({ nuna: strings, chingu: strings })]))),
   });
 
 /** "목(나무) 기운", "목 기운"을 "나무 기운"으로 바꾼다 */
@@ -88,7 +90,7 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
-    output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(ids, countOf) } },
+    output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(ids) } },
     messages: [
       {
         role: "user",
@@ -103,6 +105,7 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
                 `궁합: ${[matchOf(saju, partner), ...compare.links, ...compare.fills].join(" / ")}`,
               ]
             : []),
+          `메시지 수(캐릭터마다): ${ids.map((id) => `${id} ${countOf(id)}개`).join(", ")}`,
           `단톡방 결론: ${topicOf(input.concern).action}`,
         ].join("\n")) + `\n<concern>${input.concern.replace(/[<>]/g, "")}</concern>`,
       },
@@ -113,7 +116,7 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
   const { care, analysis, chapters } = JSON.parse(text) as {
     care: boolean;
     analysis: Analysis;
-    chapters: Record<ChapterId, { nuna: Slots; chingu: Slots }>;
+    chapters: Record<ChapterId, Pick<Chapter, "nuna" | "chingu">>;
   };
   if (care) return null;
   const written = ids.map((id): Chapter => ({
