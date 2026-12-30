@@ -78,6 +78,9 @@ export interface Reading {
   source: "ai" | "sample";
 }
 
+/** 쓰는 중인 풀이. 다 쓴 장까지만 들어 있다 */
+export type Draft = Pick<Reading, "chapters" | "compare">;
+
 /** 저장된 풀이를 다시 그릴 때 필요한 이름과 호칭 */
 export interface People {
   name: string;
@@ -108,5 +111,6 @@ export interface Api {
   checkout(): Promise<CheckoutSession>;
   /** 결제 승인 후 풀이 열람권(token)을 돌려준다. 열람권 하나로 두 캐릭터의 풀이를 다 본다 */
   confirm(session: CheckoutSession): Promise<{ token: string }>;
-  reading(input: BirthInput, token: string): Promise<ReadingResult>;
+  /** 쓰는 동안 한 장이 끝날 때마다 onDraft를 부른다 */
+  reading(input: BirthInput, token: string, onDraft?: (d: Draft) => void): Promise<ReadingResult>;
 }

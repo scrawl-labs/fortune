@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { finishedPart } from "../lib/ai/partial";
 import { careMessage } from "../lib/care";
 import { calculateSaju } from "../lib/saju/calculate";
 import { ILJU } from "../lib/saju/ilju";
@@ -111,4 +112,14 @@ test("유료 풀이: 모든 장이 두 말투로 차 있고 같은 말을 되풀
       assert.equal(new Set(all).size, all.length);
     }
   }
+});
+
+test("쓰는 중인 풀이에서 다 쓴 장만 꺼낸다", () => {
+  const full = JSON.stringify({ care: false, analysis: { me: "중괄호 } {", partner: '따옴표 " 와 \\', conclusion: "c" }, chapters: { me: { nuna: ["가}"], chingu: ['"나"'] }, now: { nuna: ["다"], chingu: ["라"] } } });
+  const counts = Array.from({ length: full.length + 1 }, (_, i) => {
+    const part = finishedPart(full.slice(0, i));
+    return part ? Object.keys(JSON.parse(part).chapters).length : 0; // 어디서 끊겨도 올바른 JSON이다
+  });
+  assert.deepEqual([...new Set(counts)], [0, 1, 2]);
+  assert.deepEqual(JSON.parse(finishedPart(full)!), JSON.parse(full));
 });

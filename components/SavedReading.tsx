@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { httpApi } from "@/lib/api-client";
-import type { People, ReadingResult, Who } from "@/lib/types";
+import { chapterTitles } from "@/lib/chapters";
+import type { Draft, People, ReadingResult, Who } from "@/lib/types";
 import { PrivateChat } from "./PrivateChat";
 import { dropPending, forget, pendingFor } from "./purchases";
 
@@ -13,6 +14,9 @@ export function SavedReading() {
   const [token, setToken] = useState("");
   const [people, setPeople] = useState<People | null>(null);
   const [result, setResult] = useState<ReadingResult | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [total, setTotal] = useState<number>();
+  const [note, setNote] = useState("풀이 가져오는 중");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [who, setWho] = useState<Who>("nuna");
@@ -22,6 +26,7 @@ export function SavedReading() {
     const token = window.location.hash.slice(1);
     setToken(token);
     setError("");
+    setDraft(null);
     (async () => {
       for (;;) {
         const saved = await httpApi.saved(token);
@@ -37,9 +42,14 @@ export function SavedReading() {
         if (saved.status === "waiting") {
           const input = pendingFor(token);
           if (!input) throw new Error("풀이를 다 쓰지 못했어요. 결제한 탭에서 다시 열어 주세요.");
-          await httpApi.reading(input, token);
+          setPeople({ name: input.name, gender: input.gender, them: input.partner.name });
+          setTotal(chapterTitles(input).length);
+          await httpApi.reading(input, token, (d) => alive && setDraft(d));
           dropPending();
-        } else await new Promise((r) => setTimeout(r, 2000));
+        } else {
+          setNote("아직 쓰고 있어요. 1분쯤 걸릴 수 있어요");
+          await new Promise((r) => setTimeout(r, 2000));
+        }
         if (!alive) return;
       }
     })().catch((e: Error) => alive && setError(e.message));
@@ -53,10 +63,10 @@ export function SavedReading() {
     return () => window.removeEventListener("hashchange", reload);
   }, []);
 
-  if (error || !result || !people)
+  if (error || !people || (!result && !draft))
     return (
       <div className="grid h-full place-content-center gap-4 px-6 text-center">
-        <p role={error ? "alert" : "status"}>{error || "풀이 가져오는 중"}</p>
+        <p role={error ? "alert" : "status"}>{error || note}</p>
         {error && <button onClick={() => setAttempt(attempt + 1)} className="btn">다시 불러오기</button>}
         {error && <button onClick={goHome} className="btn-line">처음으로</button>}
       </div>
@@ -67,9 +77,11 @@ export function SavedReading() {
       people={people}
       who={who}
       result={result}
+      draft={draft}
+      total={total}
       error=""
       seen
-      link={result.kind === "reading" ? { token, onErase: async () => { await httpApi.erase(token); forget(token); goHome(); } } : undefined}
+      link={result?.kind === "reading" ? { token, onErase: async () => { await httpApi.erase(token); forget(token); goHome(); } } : undefined}
       onSwitch={() => setWho(who === "nuna" ? "chingu" : "nuna")}
       onBack={goHome}
       backLabel="처음으로"

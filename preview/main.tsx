@@ -14,7 +14,15 @@ const api: Api = {
     provider: "mock",
   }),
   confirm: async () => (await wait(500), { token: "preview" }),
-  reading: async (input) => (await wait(900), { kind: "reading", reading: buildSampleReading(input) }),
+  // 진짜 AI처럼 한 장씩 보낸다. 실제로는 이보다 오래 걸린다
+  reading: async (input, _token, onDraft) => {
+    const reading = buildSampleReading(input);
+    for (let n = 1; n <= reading.chapters.length; n++) {
+      await wait(n === 1 ? 1500 : 900);
+      onDraft?.({ chapters: reading.chapters.slice(0, n), compare: reading.compare });
+    }
+    return { kind: "reading", reading };
+  },
 };
 
 createRoot(document.getElementById("root")!).render(

@@ -1,4 +1,6 @@
-import type { Api, People, Reading } from "./types";
+import type { Api, Draft, People, Reading, ReadingResult } from "./types";
+
+const OFFLINE = "연결이 불안정해요. 다시 시도해 주세요.";
 
 async function post<T>(path: string, body: unknown, method = "POST"): Promise<T> {
   const res = await fetch(path, {
@@ -7,8 +9,28 @@ async function post<T>(path: string, body: unknown, method = "POST"): Promise<T>
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? "연결이 불안정해요. 다시 시도해 주세요.");
+  if (!res.ok) throw new Error(data.error ?? OFFLINE);
   return data as T;
+}
+
+/** 풀이를 쓰는 대로 받는다. 한 줄에 JSON 하나. 끊겨도 서버는 계속 쓰니까 다시 부르면 이어서 받는다 */
+async function readStream(body: unknown, onDraft?: (d: Draft) => void): Promise<ReadingResult> {
+  const res = await fetch("/api/reading", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (!res?.ok || !res.body) throw new Error((await res?.json().catch(() => null))?.error ?? OFFLINE);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }));
+    if (done) throw new Error(OFFLINE);
+    const lines = (rest + value).split("\n");
+    rest = lines.pop()!;
+    for (const line of lines) {
+      const event = JSON.parse(line) as { draft?: Draft; result?: ReadingResult; error?: string };
+      if (event.error) throw new Error(event.error);
+      if (event.result) return event.result;
+      if (event.draft) onDraft?.(event.draft);
+    }
+  }
 }
 
 type Saved =
@@ -30,5 +52,5 @@ export const httpApi: Api & { saved(token: string): Promise<Saved>; erase(token:
   },
   checkout: () => post("/api/checkout", {}),
   confirm: (s) => post("/api/confirm", { orderId: s.orderId }),
-  reading: (input, token) => post("/api/reading", { input, token }),
+  reading: (input, token, onDraft) => readStream({ input, token }, onDraft),
 };

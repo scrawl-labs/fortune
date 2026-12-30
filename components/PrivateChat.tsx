@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import type { ChatMessage, Gender, People, ReadingResult, Who } from "@/lib/types";
+import type { ChatMessage, Draft, Gender, People, ReadingResult, Who } from "@/lib/types";
 import { nameOf, taglineOf } from "@/lib/persona";
 import { Bust } from "./Face";
 import { LinkBox, type ReadingLink } from "./LinkBox";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 
-export function PrivateChat({ people, who, result, error, seen, link, backLabel = "단톡방으로 돌아가기", onRetry, onSeen, onSwitch, onBack }: {
+export function PrivateChat({ people, who, result, draft, total, error, seen, link, backLabel = "단톡방으로 돌아가기", onRetry, onSeen, onSwitch, onBack }: {
   people: People;
   who: Who;
   /** null이면 아직 쓰는 중 */
   result: ReadingResult | null;
+  /** 쓰는 중이면 다 쓴 장까지 */
+  draft?: Draft | null;
+  /** 풀이가 모두 몇 장인지. 쓰는 중에도 알려준다 */
+  total?: number;
   error: string;
   /** 끝까지 읽은 적이 있으면 처음부터 다 펼쳐 둔다 */
   seen: boolean;
@@ -24,20 +28,21 @@ export function PrivateChat({ people, who, result, error, seen, link, backLabel 
   onSwitch: () => void;
   onBack: () => void;
 }) {
-  const chapters = result?.kind === "reading" ? result.reading.chapters : [];
+  const reading: Draft | null = result?.kind === "reading" ? result.reading : result ? null : draft ?? null;
+  const chapters = reading?.chapters ?? [];
   /** 여기까지 열었다. 한 장씩 읽게 한다 */
   const [open, setOpen] = useState(seen ? Infinity : 1);
   const [all, setAll] = useState(seen);
   const messages = useMemo<ChatMessage[]>(() => {
-    if (!result) return [];
-    if (result.kind === "care") return [{ from: who, text: result.message }];
-    const { chapters, compare } = result.reading;
+    if (result?.kind === "care") return [{ from: who, text: result.message }];
+    if (!reading) return [];
+    const { chapters, compare } = reading;
     return chapters.slice(0, open).flatMap((c): ChatMessage[] => [
       { from: who, chapter: c.title },
       ...(c.id === "same" && compare ? [{ from: who, compare, names: [people.name, people.them] } as ChatMessage] : []),
       ...c[who].map((text) => ({ from: who, text })),
     ]);
-  }, [result, who, open, people]);
+  }, [result, reading, who, open, people]);
   const { visible, typing, done, skip, skipAll } = useReveal(messages, !seen);
   const next = chapters[open];
   const finished = result !== null && done && !next;
@@ -46,14 +51,15 @@ export function PrivateChat({ people, who, result, error, seen, link, backLabel 
   useEffect(() => {
     if (finished) finish();
   }, [finished]);
-  const waiting = !result && !error;
+  /** 다 쓴 데까지 읽어서 다음 장을 기다린다 */
+  const waiting = !result && !error && done && !next;
 
   return (
     <section className="flex h-full flex-col">
       <ChatHeader title={nameOf(who, people.gender)} sub={taglineOf(who)} faces={[who]} onBack={onBack} />
       <ChatLog messages={visible} typing={waiting ? who : typing} gender={people.gender} follow={!all} onSkip={done ? undefined : skip}>
-        {waiting && <Waiting />}
-        {error && (
+        {waiting && (chapters.length ? <p role="status" className="mt-3 ml-[54px] text-[13px] text-soft">다음 장 쓰는 중</p> : <Waiting />)}
+        {error && done && !next && (
           <div role="alert" className="mt-4 text-center">
             <p>{error} 결제는 그대로 남아 있어요.</p>
             <button onClick={onRetry} className="btn mt-4">다시 불러오기</button>
@@ -63,8 +69,8 @@ export function PrivateChat({ people, who, result, error, seen, link, backLabel 
           <div className="mt-7 animate-rise">
             <button onClick={() => setOpen(open + 1)} className="btn w-full">다음, {next.title}</button>
             <p className="mt-1 flex items-center justify-between text-[14px] text-soft">
-              <span className="tabular-nums">{chapters.length}장 중 {open}장</span>
-              <button onClick={() => { setAll(true); setOpen(chapters.length); skipAll(); }} className="h-11 px-2 font-semibold underline underline-offset-4">한 번에 다 보기</button>
+              <span className="tabular-nums">{total ?? chapters.length}장 중 {open}장</span>
+              <button onClick={() => { setAll(true); setOpen(Infinity); skipAll(); }} className="h-11 px-2 font-semibold underline underline-offset-4">한 번에 다 보기</button>
             </p>
           </div>
         )}

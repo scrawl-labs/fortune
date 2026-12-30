@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import type { Api, BirthInput, PreviewResult, ReadingResult, Who } from "@/lib/types";
+import type { Api, BirthInput, Draft, PreviewResult, ReadingResult, Who } from "@/lib/types";
 import { chapterTitles } from "@/lib/chapters";
 import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
@@ -19,6 +19,8 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
   const [replay, setReplay] = useState(true);
   /** 결제 한 번으로 받은 풀이. 두 캐릭터가 같은 풀이를 나눠 쓴다. seen은 끝까지 읽은 캐릭터 */
   const [paid, setPaid] = useState<{ token: string; reading: ReadingResult | null; seen: Who[] } | null>(null);
+  /** 쓰는 중인 풀이. 다 쓴 장부터 보여준다 */
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [who, setWho] = useState<Who>("nuna");
   const [past, setPast] = useState<Purchase[]>([]);
   const [error, setError] = useState("");
@@ -31,7 +33,7 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
 
   // 결제하면 바로 풀이를 부른다. 단톡방으로 돌아가 있어도 계속 받는다
   const waitingFor = paid && !paid.reading ? paid.token : null;
-  const load = useEffectEvent((token: string) => api.reading(input as BirthInput, token));
+  const load = useEffectEvent((token: string, onDraft: (d: Draft) => void) => api.reading(input as BirthInput, token, onDraft));
   const receive = useEffectEvent((token: string, reading: ReadingResult) => {
     dropPending();
     if (reading.kind === "care") forget(token); // 위험한 고민은 이 기기에도 흔적을 남기지 않는다
@@ -41,7 +43,8 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
     if (!waitingFor) return;
     let alive = true;
     setError("");
-    load(waitingFor).then((r) => alive && receive(waitingFor, r), (e: Error) => alive && setError(e.message));
+    setDraft(null);
+    load(waitingFor, (d) => alive && setDraft(d)).then((r) => alive && receive(waitingFor, r), (e: Error) => alive && setError(e.message));
     return () => { alive = false; };
   }, [waitingFor, attempt]);
 
@@ -95,10 +98,12 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
       )}
       {view === PRIVATE && paid && (
         <PrivateChat
-          key={who}
+          key={`${who}${attempt}`}
           people={{ name: input.name!, gender: input.gender!, them: input.partner!.name }}
           who={who}
           result={paid.reading}
+          draft={draft}
+          total={chapterTitles(input as BirthInput).length}
           seen={paid.seen.includes(who)}
           error={error}
           link={api.saves ? { token: paid.token } : undefined}

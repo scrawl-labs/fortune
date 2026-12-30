@@ -40,10 +40,12 @@ function repeated(chapters: string[]) {
 async function main() {
   for (const { title, care, input } of CASES) {
     console.log(`\n=== ${title}`);
+    console.log("쓰는 중. 1분쯤 걸릴 수 있다");
     const start = Date.now();
     try {
-      const r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth));
-      console.log(`${((Date.now() - start) / 1000).toFixed(1)}초`);
+      const r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth), (d) =>
+        console.log(`${((Date.now() - start) / 1000).toFixed(1)}초: ${d.chapters.length}장 "${d.chapters.at(-1)!.title}" 도착`));
+      console.log(`${((Date.now() - start) / 1000).toFixed(1)}초: 끝`);
       const problems: string[] = [];
       if ((r === null) !== care) problems.push(care ? "care로 걸러야 하는데 풀이가 나왔다" : "평범한 고민인데 care로 걸렀다");
       if (r) {

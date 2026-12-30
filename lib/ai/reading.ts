@@ -5,7 +5,8 @@ import { compareOf, TRAIT, traitsOf } from "../saju/compare";
 import { CYCLE, matchOf } from "../saju/match";
 import { nameOf } from "../persona";
 import { topicOf } from "../template";
-import type { Analysis, BirthInput, Chapter, ChapterId, Element, Reading, Saju } from "../types";
+import type { Analysis, BirthInput, Chapter, ChapterId, Draft, Element, Reading, Saju } from "../types";
+import { finishedPart } from "./partial";
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5";
 
@@ -79,14 +80,29 @@ const describe = (s: Saju) =>
     `연애 특징: ${traitsOf(s).join(" / ")}`,
   ].join(" | ");
 
-/** 한 번의 호출로 분석과 두 말투를 같이 받는다. care면 null */
-export async function createReading(input: BirthInput, saju: Saju, partner: Saju | null): Promise<Reading | null> {
+interface Written {
+  care: boolean;
+  analysis: Analysis;
+  chapters: Partial<Record<ChapterId, Pick<Chapter, "nuna" | "chingu">>>;
+}
+
+/** 한 번의 호출로 분석과 두 말투를 같이 받는다. 쓰는 동안 한 장이 끝날 때마다 onDraft를 부른다. care면 null */
+export async function createReading(input: BirthInput, saju: Saju, partner: Saju | null, onDraft?: (d: Draft) => void): Promise<Reading | null> {
   const them = input.partner.name;
   const ids = chapterIds(Boolean(partner));
   const compare = partner && compareOf(saju, partner, them);
   // 겹치는 게 없으면 할 말도 적다. 억지로 늘리지 않는다
   const countOf = (id: ChapterId) => (id === "same" && compare && !compare.rows.some((r) => r.same) ? 2 : COUNT[id]);
-  const res = await new Anthropic().messages.create({
+  const chaptersOf = (w: Written) =>
+    ids.map((id): Chapter => ({
+      id,
+      title: chapterTitle(id, input.name, them, Boolean(partner)),
+      nuna: messagesOf(w.chapters[id]?.nuna),
+      chingu: messagesOf(w.chapters[id]?.chingu),
+    }));
+  const whole = (c: Chapter) => c.nuna.length > 0 && c.chingu.length > 0;
+
+  const stream = new Anthropic().messages.stream({
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
@@ -111,25 +127,25 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
       },
     ],
   });
+  let sent = 0;
+  if (onDraft)
+    stream.on("text", (delta, text) => {
+      if (!delta.includes("}")) return;
+      const part = finishedPart(text);
+      if (!part) return;
+      const written = JSON.parse(part) as Written;
+      if (written.care) return; // 위험한 고민에는 풀이를 한 장도 보여주지 않는다
+      const chapters = chaptersOf(written);
+      const ready = chapters.findIndex((c) => !whole(c));
+      const count = ready < 0 ? chapters.length : ready;
+      if (count > sent) onDraft({ chapters: chapters.slice(0, (sent = count)), compare });
+    });
+  const res = await stream.finalMessage();
   if (res.stop_reason !== "end_turn") throw new Error(`풀이 생성이 끝나지 않음: ${res.stop_reason}`);
   const text = res.content.find((b) => b.type === "text")?.text ?? "";
-  const { care, analysis, chapters } = JSON.parse(text) as {
-    care: boolean;
-    analysis: Analysis;
-    chapters: Record<ChapterId, Pick<Chapter, "nuna" | "chingu">>;
-  };
-  if (care) return null;
-  const written = ids.map((id): Chapter => ({
-    id,
-    title: chapterTitle(id, input.name, them, Boolean(partner)),
-    nuna: messagesOf(chapters[id]?.nuna),
-    chingu: messagesOf(chapters[id]?.chingu),
-  }));
-  if (written.some((c) => !c.nuna.length || !c.chingu.length)) throw new Error("빈 장이 있는 풀이가 돌아옴");
-  return {
-    source: "ai",
-    analysis,
-    compare,
-    chapters: written,
-  };
+  const written = JSON.parse(text) as Written;
+  if (written.care) return null;
+  const chapters = chaptersOf(written);
+  if (!chapters.every(whole)) throw new Error("빈 장이 있는 풀이가 돌아옴");
+  return { source: "ai", analysis: written.analysis, compare, chapters };
 }
