@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Api, CheckoutSession, Gender, Who } from "@/lib/types";
 import { ctaOf } from "@/lib/persona";
+import { Face } from "./Face";
 
 /** 결제 목업. 토스페이먼츠를 붙일 때 pay()에서 결제창을 띄우면 된다 (lib/payment/provider.ts 참고) */
 export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
@@ -16,6 +17,7 @@ export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
   const [session, setSession] = useState<CheckoutSession | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -29,6 +31,7 @@ export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
 
   async function pay() {
     if (!session) return;
+    if (!agreed) return setError("위 내용에 동의해야 풀이를 만들 수 있어요.");
     setBusy(true);
     setError("");
     try {
@@ -45,21 +48,31 @@ export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       aria-labelledby="pay-title"
-      className="m-auto w-[min(400px,100%-40px)] rounded-[20px] bg-wall text-ink backdrop:bg-[#0a0d1880]"
+      className="m-auto max-h-[calc(100%-24px)] w-[min(380px,100%-32px)] rounded-[28px] bg-wall text-ink open:animate-rise backdrop:bg-[#0a0d1880]"
     >
-      <div className="px-6 pt-7 pb-5">
+      <div className={`flex h-[148px] justify-center overflow-hidden ${who === "nuna" ? "bg-[#f7cdb8]" : "bg-[#a9c1dd]"}`}>
+        <Face who={who} className="size-[156px]" />
+      </div>
+      <div className="px-6 pt-5 pb-3">
         <h2 id="pay-title" className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{ctaOf(who, gender)}</h2>
-        <p className="mt-2 text-soft">적어 준 고민을 하나하나 짚어 주는 1:1 풀이예요.</p>
-        <p className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
+        <p className="mt-1.5 text-[15px] text-soft">적어 준 고민을 하나하나 짚어 주는 1:1 풀이예요.</p>
+        <p className="mt-4 flex items-baseline justify-between border-t border-dashed border-edge pt-4">
           <span>{session?.orderName ?? "주문 준비 중"}</span>
           <strong className="text-2xl tabular-nums">{session ? `${session.amount.toLocaleString("ko-KR")}원` : ""}</strong>
         </p>
+        <label className="mt-4 flex cursor-pointer gap-3 rounded-2xl bg-paper p-4 text-[14px] leading-normal">
+          <input id="agree" type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(""); }} className="check" />
+          <span>
+            풀이를 만들려고 나와 상대의 이름, 사주, 고민을 미국 AI 회사 Anthropic에 보내는 데 동의해요. 만 14세 이상이에요.
+            {api.privacyHref && <> <a href={api.privacyHref} target="_blank" rel="noopener" className="underline underline-offset-2">자세히</a></>}
+          </span>
+        </label>
         {error && <p role="alert" className="mt-3 text-sm text-red">{error}</p>}
-        <button onClick={pay} disabled={!session || busy} className="btn mt-6 w-full">
+        <button onClick={pay} disabled={!session || busy} className="btn mt-4 w-full">
           {busy ? "확인 중" : "테스트로 결제하기"}
         </button>
         <button onClick={() => dialog.current?.close()} className="mt-1 h-12 w-full text-[15px] font-semibold text-soft">다음에 할게</button>
-        {session?.provider !== "toss" && <p className="mt-1 text-center text-sm text-soft">목업이라 돈은 빠져나가지 않아요.</p>}
+        {session?.provider !== "toss" && <p className="pb-2 text-center text-[13px] text-soft">목업이라 돈은 빠져나가지 않아요.</p>}
       </div>
     </dialog>
   );

@@ -26,7 +26,11 @@ export const POST = (req: Request) =>
     if (!job) {
       job = make(input);
       cache.set(orderId, job);
-      job.catch(() => cache.delete(orderId)); // 실패한 결제는 다시 시도할 수 있게
+      job.then(
+        // 처리방침에 적은 대로 1시간 뒤에 지운다. 열람권도 1시간이라 다시 만들 일은 없다
+        () => setTimeout(() => cache.delete(orderId), 60 * 60 * 1000).unref(),
+        () => cache.delete(orderId), // 실패한 결제는 다시 시도할 수 있게
+      );
     }
     return job;
   });

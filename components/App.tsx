@@ -19,10 +19,11 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
   const { view, push, back, isAt } = useBackStack();
 
   return (
-    <main className="mx-auto h-dvh w-full max-w-[520px] overflow-hidden">
+    <main className="stage">
       {view <= LAST_STEP && (
         <BirthForm
           initial={input}
+          privacyHref={api.privacyHref}
           step={view}
           onNext={() => push(view + 1)}
           onBack={back}

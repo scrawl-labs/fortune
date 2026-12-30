@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Birth, BirthInput, Calendar, Gender } from "@/lib/types";
+import type { Birth, BirthInput, Calendar, Gender, Who } from "@/lib/types";
 import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
 import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
+import { Scene } from "./Scene";
 
 const STEPS = ["고민", "나", "상대"];
 export const LAST_STEP = STEPS.length - 1;
-const title = "pt-9 text-[28px] font-bold leading-[1.35] tracking-[-0.03em] outline-none";
+const label = "mb-2.5 block text-[15px] font-semibold";
 
 type Draft = { birth: string; calendar: Calendar; time: string; unknown: boolean };
 const draftOf = (b?: Partial<Birth> | null): Draft => ({
@@ -19,8 +20,9 @@ const draftOf = (b?: Partial<Birth> | null): Draft => ({
 });
 const birthOf = (d: Draft) => ({ birth: d.birth, calendar: d.calendar, time: d.unknown ? null : d.time });
 
-export function BirthForm({ initial, step, onNext, onBack, onSubmit }: {
+export function BirthForm({ initial, privacyHref, step, onNext, onBack, onSubmit }: {
   initial: Partial<BirthInput>;
+  privacyHref?: string;
   step: number;
   onNext: () => void;
   onBack: () => void;
@@ -69,29 +71,33 @@ export function BirthForm({ initial, step, onNext, onBack, onSubmit }: {
     }
   }
 
+  const intro = step === 0;
   return (
-    <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto px-5 pb-8 *:shrink-0">
-      <div role="img" aria-label={`${STEPS.length}단계 중 ${step + 1}단계, ${STEPS[step]}`} className="flex gap-1.5 pt-5">
-        {STEPS.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-mine" : "bg-line"}`} />)}
+    <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto *:shrink-0">
+      {intro && (
+        <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-night text-white">
+          <Scene className="absolute inset-0 size-full" />
+          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-14 [@media(max-height:749px)]:pt-3 font-display text-[42px] leading-[1.2] tracking-[-0.04em] outline-none">연애 대책회의</h1>
+          <div aria-hidden="true" className="text-[14px] font-semibold text-ink [@media(max-height:749px)]:hidden">
+            <p className="absolute bottom-[242px] left-4 origin-bottom-left animate-pop rounded-[18px] rounded-bl-[5px] bg-[#fff6ee] px-3.5 py-2 [animation-delay:.35s]">누가 우리 애 힘들게 했어</p>
+            <p className="absolute right-4 bottom-[204px] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] bg-[#d5e4f6] px-3.5 py-2 [animation-delay:.95s] max-[374px]:hidden">일단 네 얘기부터</p>
+          </div>
+        </div>
+      )}
+
+      <div className={`flex flex-1 flex-col px-5 pb-6 *:shrink-0 ${intro ? "relative -mt-7 rounded-t-[28px] bg-wall pt-6" : "pt-5"}`}>
+      <div role="img" aria-label={`${STEPS.length}단계 중 ${step + 1}단계, ${STEPS[step]}`} className={`flex gap-1.5 ${intro ? "hidden" : ""}`}>
+        {STEPS.map((s, i) => (
+          <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+            {i <= step && <span className={`block h-full origin-left rounded-full bg-mine ${i === step ? "animate-grow" : ""}`} />}
+          </span>
+        ))}
       </div>
 
-      {step === 0 && (
+      {intro && (
         <>
-          <h1 ref={heading} tabIndex={-1} className="pt-7 font-display text-[40px] leading-[1.3] tracking-[-0.04em] outline-none">연애 대책회의</h1>
-          <p className="mt-3 text-soft">내 편 하나, 팩폭 하나. 둘 다 너희 사주 보고 말해.</p>
-
-          <div className="mt-8 grid grid-cols-2 gap-3" aria-hidden="true">
-            <div>
-              <p className="mb-2 rounded-[20px] rounded-bl-md bg-paper px-4 py-2.5 text-[15px] font-medium">누가 우리 애 힘들게 했어</p>
-              <Face who="nuna" className="aspect-[5/4] w-full rounded-[26px]" />
-            </div>
-            <div>
-              <p className="mb-2 rounded-[20px] rounded-br-md bg-chingu px-4 py-2.5 text-[15px] font-medium text-on-chingu">일단 네 얘기부터 들어 보고</p>
-              <Face who="chingu" className="aspect-[5/4] w-full rounded-[26px]" />
-            </div>
-          </div>
-
-          <label htmlFor="concern" className="mt-10 mb-3 text-[17px] font-semibold">무슨 일이야?</label>
+          <label htmlFor="concern" className="text-[24px] font-bold tracking-[-0.03em]">무슨 일이야?</label>
+          <p className="mt-1 mb-3.5 text-[15px] text-soft">내 편 하나, 팩폭 하나. 둘 다 너희 사주 보고 말해.</p>
           <textarea
             id="concern"
             value={concern}
@@ -99,71 +105,83 @@ export function BirthForm({ initial, step, onNext, onBack, onSubmit }: {
             onChange={(e) => setConcern(e.target.value)}
             rows={3}
             placeholder="썸 타는 사람이 답장이 점점 느려져"
-            className="field h-auto min-h-[124px] resize-none py-[13px]"
+            className="field h-auto min-h-[108px] flex-1 resize-none py-[15px] leading-relaxed"
           />
         </>
       )}
 
       {step === 1 && (
-        <>
-          <h1 ref={heading} tabIndex={-1} className={title}>너는 누구야?</h1>
-          <p className="mt-2 mb-9 text-soft">네 사주부터 볼게.</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="name" className="mb-3 block text-[17px] font-semibold">이름</label>
-              <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
-            </div>
-            <div>
-              <p className="text-[17px] font-semibold">성별</p>
-              <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
-            </div>
-          </div>
+        <div className="animate-rise">
+          <Asker who="nuna" heading={heading} title="너는 누구야?" sub="네 사주부터 볼게." />
+          <label htmlFor="name" className={label}>이름</label>
+          <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
+          <p className={`${label} mt-6`}>성별</p>
+          <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
           {gender === "F" && <p className="mt-2 text-sm text-soft">누나 대신 {nameOf("nuna", "F")}가 들어와요.</p>}
           <BirthFields id="me" value={mine} onChange={setMine} />
-        </>
+        </div>
       )}
 
       {step === 2 && (
-        <>
-          <h1 ref={heading} tabIndex={-1} className={title}>상대는 누구야?</h1>
-          <p className="mt-2 mb-9 text-soft">아는 만큼만 적어도 돼.</p>
-          <label htmlFor="their-name" className="mb-3 block text-[17px] font-semibold">이름 <span className="font-normal text-soft">안 적어도 돼</span></label>
+        <div className="animate-rise">
+          <Asker who="chingu" heading={heading} title="상대는 누구야?" sub="아는 만큼만 적어도 돼." />
+          <label htmlFor="their-name" className={label}>이름 <span className="font-normal text-soft">안 적어도 돼</span></label>
           <input id="their-name" autoComplete="off" maxLength={NAME_MAX} value={theirName} onChange={(e) => setTheirName(e.target.value)} placeholder="별명도 돼" className="field" />
-          <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2.5">
+          <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5">
             <input id="their-skip" type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="check" />
             생일을 모르거나 아직 상대가 없어
           </label>
           {!skip && <BirthFields id="their" value={theirs} onChange={setTheirs} />}
-        </>
+        </div>
       )}
 
-      <div className="mt-auto pt-10">
+      <div className={`mt-auto ${intro ? "pt-4" : "pt-8"}`}>
         {error && <p role="alert" className="mb-3 text-sm text-red">{error}</p>}
         <div className="flex gap-2.5">
           {step > 0 && (
-            <button type="button" onClick={onBack} className="btn-line flex-1">이전</button>
+            <button type="button" onClick={onBack} className="btn-line w-[104px]">이전</button>
           )}
           <button disabled={busy} className="btn flex-1">{!last ? "다음" : busy ? "단톡방 여는 중" : "단톡방 열기"}</button>
         </div>
-        <p className="mt-3 text-center text-sm text-soft">재미로 보는 풀이예요. 단톡방은 무료예요.</p>
+        <p className="mt-3 text-center text-[13px] text-soft">
+          재미로 보는 풀이예요. 단톡방은 무료예요.
+          {privacyHref && <> <a href={privacyHref} target="_blank" rel="noopener" className="underline underline-offset-2">개인정보처리방침</a></>}
+        </p>
+      </div>
       </div>
     </form>
   );
 }
 
+/** 캐릭터가 말을 거는 모양의 단계 제목 */
+function Asker({ who, heading, title, sub }: { who: Who; heading: React.Ref<HTMLHeadingElement>; title: string; sub: string }) {
+  return (
+    <div className="mt-7 mb-8 flex items-end gap-3">
+      <Face who={who} className="size-[68px] shrink-0 rounded-full" />
+      <div className={`rounded-[22px] rounded-bl-[6px] px-5 py-3.5 ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}>
+        <h1 ref={heading} tabIndex={-1} className="text-[22px] leading-tight font-bold tracking-[-0.03em] outline-none">{title}</h1>
+        <p className="mt-1 text-[15px] text-ink/70">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+/** 19970314 → 1997.03.14 */
+const dotted = (v: string) => [v.slice(0, 4), v.slice(4, 6), v.slice(6)].filter(Boolean).join(".");
+
 function BirthFields({ id, value, onChange }: { id: string; value: Draft; onChange: (v: Draft) => void }) {
   const set = (patch: Partial<Draft>) => onChange({ ...value, ...patch });
   return (
     <>
-      <label htmlFor={`${id}-birth`} className="mt-8 mb-3 block text-[17px] font-semibold">생년월일</label>
+      <label htmlFor={`${id}-birth`} className={`${label} mt-6`}>생년월일</label>
       <input
         id={`${id}-birth`}
         inputMode="numeric"
         autoComplete="off"
-        value={value.birth}
+        value={dotted(value.birth)}
         onChange={(e) => set({ birth: e.target.value.replace(/\D/g, "").slice(0, 8) })}
-        placeholder="19970314"
-        className="field tabular-nums"
+        placeholder="1997.03.14"
+        className="field mb-2 text-[18px] font-semibold tracking-[0.02em] tabular-nums placeholder:font-normal"
       />
       <Choice
         label="달력"
@@ -171,7 +189,7 @@ function BirthFields({ id, value, onChange }: { id: string; value: Draft; onChan
         onChange={(calendar) => set({ calendar })}
         options={[["solar", "양력"], ["lunar", "음력"], ["lunar-leap", "음력 윤달"]]}
       />
-      <label htmlFor={`${id}-time`} className="mt-8 mb-3 block text-[17px] font-semibold">태어난 시간</label>
+      <label htmlFor={`${id}-time`} className={`${label} mt-6`}>태어난 시간</label>
       <div className="flex items-center gap-3">
         <input
           id={`${id}-time`}
@@ -203,14 +221,13 @@ function Choice<T extends string>({ label, value, onChange, options }: {
   options: [T, string][];
 }) {
   return (
-    <div role="group" aria-label={label} className="mt-2 flex flex-wrap gap-x-6">
+    <div role="group" aria-label={label} className="options">
       {options.map(([v, text]) => (
         <button
           key={v}
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className="option"
         >
           {text}
         </button>

@@ -33,19 +33,19 @@ export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid 
       <ChatLog messages={visible} typing={typing} gender={gender} onSkip={done ? undefined : skip}>
         {/* 도움이 필요한 고민에는 결제를 권하지 않는다 */}
         {done && result.kind === "chat" && (
-          <div className="mt-6 animate-pop border-t border-line pt-5">
-            <p className="text-[22px] font-bold leading-tight tracking-[-0.02em]">누구랑 더 얘기할래?</p>
-            <div className="mt-3 grid gap-2.5">
+          <div className="mt-9 animate-rise">
+            <h2 className="text-center text-[22px] font-bold tracking-[-0.03em]">누구랑 더 얘기할래?</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
               {(["nuna", "chingu"] as const).map((who) => (
                 <button
                   key={who}
                   onClick={() => setBuying(who)}
-                  className={`flex items-center gap-3.5 rounded-[20px] p-4 text-left ${who === "nuna" ? "bg-paper text-ink" : "bg-chingu text-on-chingu"}`}
+                  className={`group flex flex-col overflow-hidden rounded-[26px] text-left transition-transform active:scale-[.98] ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}
                 >
-                  <Face who={who} className="size-14 shrink-0 rounded-full" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-semibold">{ctaOf(who, gender)}</span>
-                    <span className="text-sm">{taglineOf(who)}</span>
+                  <Face who={who} className="aspect-[1/.92] w-full" />
+                  <span className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
+                    <span className="text-[13px] text-ink/70">{taglineOf(who)}</span>
+                    <span className="mt-0.5 text-[17px] leading-[1.35] font-bold tracking-[-0.02em]">{ctaOf(who, gender)}</span>
                   </span>
                 </button>
               ))}
@@ -53,7 +53,7 @@ export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid 
           </div>
         )}
       </ChatLog>
-      {!done && <p className="shrink-0 pb-3 text-center text-sm text-soft">화면을 누르면 끝까지 바로 볼 수 있어요</p>}
+      {!done && <p className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink/80 px-4 py-2 text-[13px] text-white">화면을 누르면 끝까지 바로 볼 수 있어요</p>}
       {buying && (
         <PaymentSheet api={api} who={buying} gender={gender} onClose={() => setBuying(null)} onPaid={(token) => onPaid(buying, token)} />
       )}

@@ -71,6 +71,8 @@ export interface CheckoutSession {
 
 /** 화면이 쓰는 API. Next 앱은 HTTP로, 미리보기는 브라우저 안에서 구현한다 */
 export interface Api {
+  /** 개인정보처리방침 주소. 미리보기에는 없다 */
+  privacyHref?: string;
   preview(input: BirthInput): Promise<PreviewResult>;
   checkout(who: Who): Promise<CheckoutSession>;
   /** 결제 승인 후 풀이 열람권(token)을 돌려준다 */
