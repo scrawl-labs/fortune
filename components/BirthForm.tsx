@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Birth, BirthInput, Calendar, Gender } from "@/lib/types";
-import { CONCERN_MAX, NAME_MAX, parseInput, UNNAMED } from "@/lib/validate";
+import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
 import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
+
+const STEPS = ["고민", "나", "상대"];
+const title = "pt-9 text-[28px] font-bold leading-[1.35] tracking-[-0.03em] outline-none";
 
 type Draft = { birth: string; calendar: Calendar; time: string; unknown: boolean };
 const draftOf = (b?: Partial<Birth> | null): Draft => ({
@@ -26,20 +30,31 @@ export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [step, setStep] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const me = { ...birthOf(mine), name, gender };
+  const partner = { name: theirName, birth: skip ? null : birthOf(theirs) };
+  const last = step === STEPS.length - 1;
+
+  function go(to: number) {
+    setError("");
+    // 새 단계의 제목으로 초점을 옮겨야 하므로 화면을 바로 바꾼다
+    flushSync(() => setStep(to));
+    form.current?.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError("");
-    setBusy(true);
     try {
-      await onSubmit(
-        parseInput({
-          ...birthOf(mine),
-          name,
-          gender,
-          concern,
-          partner: { name: theirName, birth: skip ? null : birthOf(theirs) },
-        }),
-      );
+      [() => parseConcern(concern), () => parseMe(me), () => parsePartner(partner)][step]();
+      if (!last) return go(step + 1);
+      setBusy(true);
+      await onSubmit(parseInput({ ...me, concern, partner }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "다시 시도해 주세요.");
       setBusy(false);
@@ -47,64 +62,83 @@ export function BirthForm({ initial, onSubmit }: { initial: Partial<BirthInput>;
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto px-5 pb-16 *:shrink-0">
-      <h1 className="pt-11 font-display text-[40px] leading-[1.3] tracking-[-0.04em]">연애 대책회의</h1>
-      <p className="mt-3 text-soft">내 편 하나, 팩폭 하나. 둘 다 너희 사주 보고 말해.</p>
-
-      <div className="mt-8 grid grid-cols-2 gap-3" aria-hidden="true">
-        <div>
-          <p className="mb-2 rounded-[20px] rounded-bl-md bg-paper px-4 py-2.5 text-[15px] font-medium">누가 우리 애 힘들게 했어</p>
-          <Face who="nuna" className="aspect-[5/4] w-full rounded-[26px]" />
-        </div>
-        <div>
-          <p className="mb-2 rounded-[20px] rounded-br-md bg-chingu px-4 py-2.5 text-[15px] font-medium text-on-chingu">일단 네 얘기부터 들어 보고</p>
-          <Face who="chingu" className="aspect-[5/4] w-full rounded-[26px]" />
-        </div>
+    <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto px-5 pb-8 *:shrink-0">
+      <div role="img" aria-label={`${STEPS.length}단계 중 ${step + 1}단계, ${STEPS[step]}`} className="flex gap-1.5 pt-5">
+        {STEPS.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-mine" : "bg-line"}`} />)}
       </div>
 
-      <label htmlFor="concern" className="mt-12 mb-3 text-[17px] font-semibold">무슨 일이야?</label>
-      <textarea
-        id="concern"
-        value={concern}
-        maxLength={CONCERN_MAX}
-        onChange={(e) => setConcern(e.target.value)}
-        rows={3}
-        placeholder="썸 타는 사람이 답장이 점점 느려져"
-        className="field h-auto min-h-[124px] resize-none py-[13px]"
-      />
+      {step === 0 && (
+        <>
+          <h1 ref={heading} tabIndex={-1} className="pt-7 font-display text-[40px] leading-[1.3] tracking-[-0.04em] outline-none">연애 대책회의</h1>
+          <p className="mt-3 text-soft">내 편 하나, 팩폭 하나. 둘 다 너희 사주 보고 말해.</p>
 
-      <fieldset className="mt-14">
-        <legend className="float-left mb-5 w-full text-[28px] font-bold tracking-[-0.03em]">너</legend>
-        <div className="clear-both grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="name" className="mb-3 block text-[17px] font-semibold">이름</label>
-            <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
+          <div className="mt-8 grid grid-cols-2 gap-3" aria-hidden="true">
+            <div>
+              <p className="mb-2 rounded-[20px] rounded-bl-md bg-paper px-4 py-2.5 text-[15px] font-medium">누가 우리 애 힘들게 했어</p>
+              <Face who="nuna" className="aspect-[5/4] w-full rounded-[26px]" />
+            </div>
+            <div>
+              <p className="mb-2 rounded-[20px] rounded-br-md bg-chingu px-4 py-2.5 text-[15px] font-medium text-on-chingu">일단 네 얘기부터 들어 보고</p>
+              <Face who="chingu" className="aspect-[5/4] w-full rounded-[26px]" />
+            </div>
           </div>
-          <div>
-            <p className="text-[17px] font-semibold">성별</p>
-            <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
+
+          <label htmlFor="concern" className="mt-10 mb-3 text-[17px] font-semibold">무슨 일이야?</label>
+          <textarea
+            id="concern"
+            value={concern}
+            maxLength={CONCERN_MAX}
+            onChange={(e) => setConcern(e.target.value)}
+            rows={3}
+            placeholder="썸 타는 사람이 답장이 점점 느려져"
+            className="field h-auto min-h-[124px] resize-none py-[13px]"
+          />
+        </>
+      )}
+
+      {step === 1 && (
+        <>
+          <h1 ref={heading} tabIndex={-1} className={title}>너는 누구야?</h1>
+          <p className="mt-2 mb-9 text-soft">네 사주부터 볼게.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="name" className="mb-3 block text-[17px] font-semibold">이름</label>
+              <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
+            </div>
+            <div>
+              <p className="text-[17px] font-semibold">성별</p>
+              <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
+            </div>
           </div>
+          {gender === "F" && <p className="mt-2 text-sm text-soft">누나 대신 {nameOf("nuna", "F")}가 들어와요.</p>}
+          <BirthFields id="me" value={mine} onChange={setMine} />
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <h1 ref={heading} tabIndex={-1} className={title}>상대는 누구야?</h1>
+          <p className="mt-2 mb-9 text-soft">아는 만큼만 적어도 돼.</p>
+          <label htmlFor="their-name" className="mb-3 block text-[17px] font-semibold">이름 <span className="font-normal text-soft">안 적어도 돼</span></label>
+          <input id="their-name" autoComplete="off" maxLength={NAME_MAX} value={theirName} onChange={(e) => setTheirName(e.target.value)} placeholder="별명도 돼" className="field" />
+          <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2.5">
+            <input id="their-skip" type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="check" />
+            생일을 모르거나 아직 상대가 없어
+          </label>
+          {!skip && <BirthFields id="their" value={theirs} onChange={setTheirs} />}
+        </>
+      )}
+
+      <div className="mt-auto pt-10">
+        {error && <p role="alert" className="mb-3 text-sm text-red">{error}</p>}
+        <div className="flex gap-2.5">
+          {step > 0 && (
+            <button type="button" disabled={busy} onClick={() => go(step - 1)} className="btn-line flex-1">이전</button>
+          )}
+          <button disabled={busy} className="btn flex-1">{!last ? "다음" : busy ? "단톡방 여는 중" : "단톡방 열기"}</button>
         </div>
-        {gender === "F" && <p className="mt-2 text-sm text-soft">누나 대신 {nameOf("nuna", "F")}가 들어와요.</p>}
-        <BirthFields id="me" value={mine} onChange={setMine} />
-      </fieldset>
-
-      <fieldset className="mt-14">
-        <legend className="float-left mb-5 w-full text-[28px] font-bold tracking-[-0.03em]">상대</legend>
-        <label htmlFor="their-name" className="clear-both mb-3 block text-[17px] font-semibold">이름 <span className="font-normal text-soft">안 적어도 돼</span></label>
-        <input id="their-name" autoComplete="off" maxLength={NAME_MAX} value={theirName} onChange={(e) => setTheirName(e.target.value)} placeholder="별명도 돼" className="field" />
-        <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2.5">
-          <input id="their-skip" type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="check" />
-          생일을 모르거나 아직 상대가 없어
-        </label>
-        {!skip && <BirthFields id="their" value={theirs} onChange={setTheirs} />}
-      </fieldset>
-
-      {error && <p role="alert" className="mt-6 text-sm text-red">{error}</p>}
-      <button disabled={busy} className="btn mt-10 w-full">
-        {busy ? "단톡방 여는 중" : "단톡방 열기"}
-      </button>
-      <p className="mt-3 text-center text-sm text-soft">재미로 보는 풀이예요. 단톡방은 무료예요.</p>
+        <p className="mt-3 text-center text-sm text-soft">재미로 보는 풀이예요. 단톡방은 무료예요.</p>
+      </div>
     </form>
   );
 }

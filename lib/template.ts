@@ -88,8 +88,8 @@ const withName = (text: string, name: string) =>
   text.replace(/^상대는/, josa(name, "은")).replace(/^상대도/, josa(name, "도"));
 
 function readBoth(input: BirthInput) {
-  const saju = calculateSaju(input);
-  const partner = input.partner.birth ? calculateSaju(input.partner.birth) : null;
+  const saju = calculateSaju(input, "내");
+  const partner = input.partner.birth ? calculateSaju(input.partner.birth, "상대") : null;
   return { saju, partner, match: partner && matchOf(saju, partner) };
 }
 

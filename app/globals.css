@@ -45,7 +45,7 @@ body {
   overflow-wrap: anywhere;
 }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--mine); outline-offset: 3px; }
+:focus-visible:not(.field) { outline: 3px solid var(--mine); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -64,6 +64,12 @@ button { cursor: pointer; }
   }
   .btn:hover { background: #2c3036; }
   .btn:disabled { opacity: 0.55; cursor: default; }
+
+  .btn-line {
+    min-height: 52px; padding: 0 20px; border-radius: 12px;
+    border: 1px solid var(--edge); background: #fff; font-weight: 600;
+  }
+  .btn-line:disabled { opacity: 0.55; cursor: default; }
 
   .check {
     appearance: none; flex: none; width: 24px; height: 24px; cursor: pointer;

@@ -19,27 +19,42 @@ function parseBirth(raw: unknown, whose: string): Birth {
   const { calendar } = v;
   if (calendar !== "solar" && calendar !== "lunar" && calendar !== "lunar-leap")
     throw new InputError(`${whose} 생일이 양력인지 음력인지 골라 주세요.`);
+  if (calendar === "solar") {
+    // 음력은 달마다 날수가 달라서 사주를 계산할 때 확인한다
+    const [month, day] = [Number(birth.slice(4, 6)), Number(birth.slice(6, 8))];
+    const d = new Date(Date.UTC(year, month - 1, day));
+    if (d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) throw new InputError(`${whose} 생년월일이 달력에 없는 날짜예요.`);
+  }
   const time = v.time === null ? null : String(v.time ?? "");
   if (time !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
     throw new InputError(`${whose} 태어난 시간을 적거나 '모름'을 골라 주세요.`);
   return { birth, calendar, time };
 }
 
-export function parseInput(raw: unknown): BirthInput {
-  const v = (raw ?? {}) as Record<string, unknown>;
-  const concern = String(v.concern ?? "").trim();
+/* 입력 화면은 고민, 나, 상대를 한 단계씩 검사하고 API는 parseInput으로 한꺼번에 검사한다 */
+
+export function parseConcern(raw: unknown): string {
+  const concern = String(raw ?? "").trim();
   if (concern.length < 5) throw new InputError("고민을 한 문장이라도 적어 주세요.");
   if (concern.length > CONCERN_MAX) throw new InputError(`고민은 ${CONCERN_MAX}자까지 적을 수 있어요.`);
+  return concern;
+}
+
+export function parseMe(raw: unknown): Birth & Pick<BirthInput, "name" | "gender"> {
+  const v = (raw ?? {}) as Record<string, unknown>;
   const name = cleanName(v.name);
   if (!name) throw new InputError("부를 이름을 적어 주세요. 별명도 괜찮아요.");
-  const mine = parseBirth(v, "내");
   if (v.gender !== "M" && v.gender !== "F") throw new InputError("성별을 골라 주세요.");
-  const p = (v.partner ?? {}) as Record<string, unknown>;
-  return {
-    ...mine,
-    name,
-    gender: v.gender,
-    concern,
-    partner: { name: cleanName(p.name) || UNNAMED, birth: p.birth ? parseBirth(p.birth, "상대") : null },
-  };
+  return { ...parseBirth(v, "내"), name, gender: v.gender };
+}
+
+export function parsePartner(raw: unknown): BirthInput["partner"] {
+  const p = (raw ?? {}) as Record<string, unknown>;
+  return { name: cleanName(p.name) || UNNAMED, birth: p.birth ? parseBirth(p.birth, "상대") : null };
+}
+
+export function parseInput(raw: unknown): BirthInput {
+  const v = (raw ?? {}) as Record<string, unknown>;
+  const concern = parseConcern(v.concern);
+  return { ...parseMe(v), concern, partner: parsePartner(v.partner) };
 }

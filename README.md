@@ -17,7 +17,7 @@ npm test
 
 ```
 app/
-  page.tsx                입력 → 단톡방 → 1:1
+  page.tsx                입력(고민, 나, 상대) → 단톡방 → 1:1
   api/preview/            무료 맛보기 (템플릿, AI 비용 0)
   api/checkout, confirm/  주문 생성, 결제 승인, 열람권 발급
   api/reading/            열람권 확인 후 AI 한 번 호출

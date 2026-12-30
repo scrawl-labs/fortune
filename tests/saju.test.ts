@@ -7,7 +7,7 @@ import { buildPreview, buildSampleReading } from "../lib/template";
 import { josa } from "../lib/josa";
 import { matchOf } from "../lib/saju/match";
 import type { Birth, BirthInput, Saju } from "../lib/types";
-import { parseInput } from "../lib/validate";
+import { parseConcern, parseInput, parseMe, parsePartner } from "../lib/validate";
 
 const base: BirthInput = { birth: "19921024", calendar: "solar", time: "05:50", gender: "M", concern: "썸남이 답장이 느려요", name: "지훈", partner: { name: "서연", birth: null } };
 const names = (i: BirthInput) => calculateSaju(i).pillars.map((p) => p.korean).join(" ");
@@ -80,3 +80,12 @@ test("입력 검증", () => {
   assert.throws(() => parseInput({ ...base, time: "" }), /모름/);
   assert.throws(() => parseInput({ ...base, concern: "음" }), /한 문장/);
 });
+test("입력 화면은 단계별로 그 단계만 검사한다", () => {
+  assert.throws(() => parseConcern("음"), /한 문장/);
+  assert.equal(parseMe(base).name, "지훈"); // 고민과 상대를 아직 안 적었어도 통과
+  assert.throws(() => parseMe({ ...base, birth: "19970230" }), /내 생년월일이 달력에 없는/);
+  assert.throws(() => parsePartner({ birth: { birth: "19981301", calendar: "solar", time: null } }), /상대 생년월일이 달력에 없는/);
+  assert.equal(parsePartner({ birth: null }).birth, null);
+});
+test("없는 음력 날짜도 누구 생일인지 알려준다", () =>
+  assert.throws(() => buildPreview({ ...base, partner: { name: "서연", birth: { birth: "19980145", calendar: "lunar", time: null } } }), /상대 생년월일이 달력에 없는/));

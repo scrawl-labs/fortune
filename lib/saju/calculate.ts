@@ -11,7 +11,7 @@ const ELEMENTS: Element[] = ["목", "화", "토", "금", "수"];
  * - 시주: 서울 경도 보정(약 -32분) + 과거 서머타임/표준시 반영, 균시차는 미적용
  * - 자시: 자정에 날짜가 바뀌는 것으로 처리
  */
-export function calculateSaju(input: Birth): Saju {
+export function calculateSaju(input: Birth, whose = ""): Saju {
   const [hour, minute] = input.time ? input.time.split(":").map(Number) : [12, 0];
   let r;
   try {
@@ -29,7 +29,7 @@ export function calculateSaju(input: Birth): Saju {
         : undefined,
     });
   } catch (e) {
-    if (e instanceof RangeError) throw new InputError("달력에 없는 날짜예요. 양력·음력과 날짜를 확인해 주세요.");
+    if (e instanceof RangeError) throw new InputError(`${whose} 생년월일이 달력에 없는 날짜예요. 양력·음력과 날짜를 확인해 주세요.`.trim());
     throw e;
   }
 
