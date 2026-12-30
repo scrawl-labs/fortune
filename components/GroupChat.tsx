@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Api, ChatMessage, Gender, PreviewResult, Who } from "@/lib/types";
 import { ctaOf, taglineOf } from "@/lib/persona";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
-import { Face } from "./Face";
+import { Bust } from "./Face";
 import { PaymentSheet } from "./PaymentSheet";
 
 export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid }: {
@@ -42,8 +42,8 @@ export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid 
                   onClick={() => setBuying(who)}
                   className={`group flex flex-col overflow-hidden rounded-[26px] text-left transition-transform active:scale-[.98] ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}
                 >
-                  <Face who={who} className="aspect-[1/.92] w-full" />
-                  <span className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
+                  <Bust who={who} className="w-full px-2 pt-3" />
+                  <span className="flex flex-1 flex-col border-t-2 border-ink px-4 pt-3 pb-4">
                     <span className="text-[13px] text-ink/70">{taglineOf(who)}</span>
                     <span className="mt-0.5 text-[17px] leading-[1.35] font-bold tracking-[-0.02em]">{ctaOf(who, gender)}</span>
                   </span>

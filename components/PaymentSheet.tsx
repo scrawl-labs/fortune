@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Api, CheckoutSession, Gender, Who } from "@/lib/types";
 import { ctaOf } from "@/lib/persona";
-import { Face } from "./Face";
+import { Bust } from "./Face";
 
 /** 결제 목업. 토스페이먼츠를 붙일 때 pay()에서 결제창을 띄우면 된다 (lib/payment/provider.ts 참고) */
 export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
@@ -50,8 +50,8 @@ export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
       aria-labelledby="pay-title"
       className="m-auto max-h-[calc(100%-24px)] w-[min(380px,100%-32px)] rounded-[28px] bg-wall text-ink open:animate-rise backdrop:bg-[#0a0d1880]"
     >
-      <div className={`flex h-[148px] justify-center overflow-hidden ${who === "nuna" ? "bg-[#f7cdb8]" : "bg-[#a9c1dd]"}`}>
-        <Face who={who} className="size-[156px]" />
+      <div className={`flex h-[148px] justify-center overflow-hidden ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}>
+        <Bust who={who} className="mt-3 h-[150px]" />
       </div>
       <div className="px-6 pt-5 pb-3">
         <h2 id="pay-title" className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{ctaOf(who, gender)}</h2>

@@ -75,12 +75,12 @@ export function BirthForm({ initial, privacyHref, step, onNext, onBack, onSubmit
   return (
     <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto *:shrink-0">
       {intro && (
-        <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-night text-white">
+        <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-sun">
           <Scene className="absolute inset-0 size-full" />
-          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-14 [@media(max-height:749px)]:pt-3 font-display text-[42px] leading-[1.2] tracking-[-0.04em] outline-none">연애 대책회의</h1>
+          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-14 [@media(max-height:749px)]:pt-3 font-display text-[50px] leading-[1.1] font-bold tracking-[-0.03em] outline-none">연애 대책회의</h1>
           <div aria-hidden="true" className="text-[14px] font-semibold text-ink [@media(max-height:749px)]:hidden">
-            <p className="absolute bottom-[242px] left-4 origin-bottom-left animate-pop rounded-[18px] rounded-bl-[5px] bg-[#fff6ee] px-3.5 py-2 [animation-delay:.35s]">누가 우리 애 힘들게 했어</p>
-            <p className="absolute right-4 bottom-[204px] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] bg-[#d5e4f6] px-3.5 py-2 [animation-delay:.95s] max-[374px]:hidden">일단 네 얘기부터</p>
+            <p className="absolute bottom-[262px] left-4 origin-bottom-left animate-pop rounded-[18px] rounded-bl-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.35s]">누가 우리 애 힘들게 했어</p>
+            <p className="absolute right-4 bottom-[248px] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.95s] max-[374px]:hidden">일단 네 얘기부터</p>
           </div>
         </div>
       )}

@@ -71,13 +71,13 @@ function Waiting() {
 /** 회의가 끝나고 남는 종이 한 장. 두 캐릭터가 같은 결론을 냈다는 표시 */
 function Verdict({ text, gender }: { text: string; gender: Gender }) {
   return (
-    <figure className="mb-6 rounded-md bg-white px-6 pt-7 pb-6 text-left font-letter shadow-[0_1px_2px_#1f3f681f,0_26px_50px_-18px_#1f3f6859]">
-      <h2 className="border-b border-mine pb-3 text-[20px] font-bold text-mine">오늘의 대책</h2>
-      <p className="mt-5 text-[20px] leading-[1.7] font-bold">{text.replace(/[.\s]+$/, "")}.</p>
-      <figcaption className="mt-7 flex items-center justify-end gap-2.5 text-[14px]">
+    <figure className="mb-6 -rotate-1 rounded-[4px] bg-sun px-6 pt-6 pb-5 text-left font-display shadow-[0_18px_30px_-18px_#1c1f2566]">
+      <h2 className="text-[20px] font-bold">오늘의 대책</h2>
+      <p className="mt-3 text-[28px] leading-[1.35] font-bold">{text.replace(/[.\s]+$/, "")}.</p>
+      <figcaption className="mt-6 flex items-center justify-end gap-2.5 text-[18px] font-bold">
         {nameOf("nuna", gender)}, {nameOf("chingu", gender)} 의견 일치
         <span className="flex -space-x-2">
-          {(["nuna", "chingu"] as const).map((w) => <Face key={w} who={w} className="size-9 rounded-full ring-2 ring-white" />)}
+          {(["nuna", "chingu"] as const).map((w) => <Face key={w} who={w} className="size-10 rounded-full" />)}
         </span>
       </figcaption>
     </figure>

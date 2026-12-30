@@ -6,13 +6,13 @@
   --ink: #1c1f25;
   --soft: #6b717b;
   --paper: #f4f5f7;
-  --nuna: #fdeee6;
-  --night: #142845;
+  --nuna: #ffe3d6;
+  --sun: #ffd95a;
   --line: #e8eaee;
   --edge: #aeb3bc;
-  --chingu: #e2ebf6;
+  --chingu: #dceafb;
   --on-chingu: #1c1f25;
-  --mine: #1f3f68;
+  --mine: #1c1f25;
   --btn: #131517;
   --red: #c0322b;
 }
@@ -28,12 +28,11 @@
   --color-mine: var(--mine);
   --color-edge: var(--edge);
   --color-nuna: var(--nuna);
-  --color-night: var(--night);
+  --color-sun: var(--sun);
   --color-btn: var(--btn);
   --color-red: var(--red);
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  --font-display: Diphylleia, serif;
-  --font-letter: "Gowun Batang", serif;
+  --font-display: Gaegu, cursive;
   --font-hanja: "Noto Serif KR", "Noto Serif CJK KR", serif;
   --animate-pop: pop 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
