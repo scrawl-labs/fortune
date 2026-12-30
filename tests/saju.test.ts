@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { careMessage } from "../lib/care";
+import { calculateSaju } from "../lib/saju/calculate";
+import { ILJU } from "../lib/saju/ilju";
+import { buildPreview, buildSampleReading } from "../lib/template";
+import { josa } from "../lib/josa";
+import { matchOf } from "../lib/saju/match";
+import type { Birth, BirthInput, Saju } from "../lib/types";
+import { parseInput } from "../lib/validate";
+
+const base: BirthInput = { birth: "19921024", calendar: "solar", time: "05:50", gender: "M", concern: "썸남이 답장이 느려요", name: "지훈", partner: { name: "서연", birth: null } };
+const names = (i: BirthInput) => calculateSaju(i).pillars.map((p) => p.korean).join(" ");
+
+test("알려진 사주와 일치 (시 일 월 연)", () => assert.equal(names(base), "을묘 계유 경술 임신"));
+test("음력 입력은 같은 날 양력과 같다", () =>
+  assert.equal(names({ ...base, birth: "19920929", calendar: "lunar" }), names(base)));
+test("입춘 시각(2024-02-04 17:27) 앞뒤로 연주가 바뀐다", () => {
+  const at = (time: string) => calculateSaju({ ...base, birth: "20240204", time }).pillars[3].korean;
+  assert.equal(at("17:00"), "계묘");
+  assert.equal(at("18:00"), "갑진");
+});
+test("시간을 모르면 시주를 비우고 여섯 글자만 센다", () => {
+  const s = calculateSaju({ ...base, time: null });
+  assert.equal(s.pillars[0].korean, null);
+  assert.equal(Object.values(s.counts).reduce((a, b) => a + b), 6);
+});
+test("없는 날짜는 거절한다", () => assert.throws(() => calculateSaju({ ...base, birth: "20230230" }), /달력에 없는/));
+
+test("일주 데이터: 육십갑자가 빠짐없이 있고 어미가 맞는다", () => {
+  const s = "갑을병정무기경신임계", b = "자축인묘진사오미신유술해";
+  const all = Array.from({ length: 60 }, (_, i) => s[i % 10] + b[i % 12]);
+  assert.deepEqual(Object.keys(ILJU).sort(), all.sort());
+  for (const [k, [, love, trap]] of Object.entries(ILJU)) {
+    assert.ok(love.endsWith(" 타입"), k);
+    assert.ok(trap.endsWith(" 거"), k);
+  }
+});
+test("두 캐릭터의 결론이 같다", () => {
+  for (const birth of [null, { birth: "19981102", calendar: "solar" as const, time: null }]) for (const concern of ["헤어졌는데 연락하고 싶어", "읽씹당했어요", "그냥 모르겠어요", "어제 크게 싸웠어"]) {
+    const input = { ...base, concern, partner: { name: "서연", birth } };
+    const r = buildSampleReading(input);
+    for (const who of ["nuna", "chingu"] as const)
+      assert.ok(r[who].some((m) => m.includes(r.analysis.conclusion)), `${concern} ${who}`);
+  }
+});
+test("위험한 고민은 풀이 대신 도움을 안내한다", () => {
+  assert.match(careMessage("남자친구가 때렸어요")!, /1366/);
+  assert.match(careMessage("헤어지고 죽고 싶어")!, /109/);
+  assert.equal(buildPreview({ ...base, concern: "남친이 자꾸 협박해" }).kind, "care");
+  assert.equal(careMessage("답장이 느려서 서운해"), null);
+  assert.equal(careMessage("소개팅에서 바람맞았어"), null);
+});
+test("이름 조사", () => {
+  assert.equal(josa("지훈", "아"), "지훈아");
+  assert.equal(josa("서연이", "은"), "서연이는");
+  assert.equal(josa("민지", "아"), "민지야");
+});
+test("궁합: 합, 충, 생극", () => {
+  const s = (dayPillar: string, e: string) => ({ dayPillar, pillars: [{ label: "일주", elements: [e, e] }] }) as unknown as Saju;
+  assert.match(matchOf(s("갑자", "목"), s("기묘", "토")), /일간끼리 합/);
+  assert.match(matchOf(s("갑자", "목"), s("갑오", "목")), /충/);
+  assert.match(matchOf(s("갑자", "목"), s("병인", "화")), /살려/);
+  assert.match(matchOf(s("병인", "화"), s("갑자", "목")), /받쳐/);
+  assert.match(matchOf(s("갑자", "목"), s("무인", "토")), /끌고/);
+});
+test("상대 생일이 있으면 카드가 두 장, 없으면 한 장", () => {
+  const cards = (birth: Birth | null) => {
+    const r = buildPreview({ ...base, partner: { name: "서연", birth } });
+    return r.kind === "chat" ? r.messages.filter((m) => "card" in m).length : -1;
+  };
+  assert.equal(cards(null), 1);
+  assert.equal(cards({ birth: "19981102", calendar: "solar", time: null }), 2);
+});
+test("입력 검증", () => {
+  assert.throws(() => parseInput({ ...base, name: " " }), /이름/);
+  assert.equal(parseInput({ ...base, partner: {} }).partner.name, "그 사람");
+  assert.throws(() => parseInput({ ...base, partner: { birth: { birth: "1" } } }), /상대 생년월일/);
+  assert.throws(() => parseInput({ ...base, birth: "9210" }), /8자리/);
+  assert.throws(() => parseInput({ ...base, time: "" }), /모름/);
+  assert.throws(() => parseInput({ ...base, concern: "음" }), /한 문장/);
+});

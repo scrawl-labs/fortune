@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ChatMessage, Gender, Who } from "@/lib/types";
+import { nameOf } from "@/lib/persona";
+import { Face } from "./Face";
+import { SajuCard } from "./SajuCard";
+
+/** 메시지를 한 개씩 올린다. 화면을 누르면 끝까지 바로 보여준다 */
+export function useReveal(messages: ChatMessage[], replay = true) {
+  const [count, setCount] = useState(replay ? 0 : Infinity);
+  const shown = Math.min(count, messages.length);
+  const done = shown >= messages.length;
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setCount(Infinity);
+  }, []);
+  useEffect(() => {
+    if (done) return;
+    const next = messages[shown];
+    const wait = next.from === "me" ? 250 : "card" in next ? 900 : Math.min(700 + next.text.length * 22, 2200);
+    const id = setTimeout(() => setCount(shown + 1), wait);
+    return () => clearTimeout(id);
+  }, [shown, done, messages]);
+
+  const next = done ? null : messages[shown];
+  return {
+    visible: messages.slice(0, shown),
+    typing: next && next.from !== "me" ? next.from : null,
+    done,
+    skip: () => setCount(Infinity),
+  };
+}
+
+export function ChatHeader({ title, sub, faces, onBack }: { title: string; sub: string; faces: Who[]; onBack: () => void }) {
+  return (
+    <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2">
+      <button onClick={onBack} aria-label="뒤로" className="grid size-11 place-items-center rounded-full">
+        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-xl leading-tight">{title}</h1>
+        <p className="text-sm text-soft">{sub}</p>
+      </div>
+      <div className="flex -space-x-2">
+        {faces.map((w) => <Face key={w} who={w} className="size-10 rounded-2xl ring-2 ring-wall" />)}
+      </div>
+    </header>
+  );
+}
+
+export function ChatLog({ messages, typing, gender, onSkip, children }: {
+  messages: ChatMessage[];
+  typing: Who | null;
+  gender: Gender;
+  onSkip?: () => void;
+  children?: React.ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const hasEnd = Boolean(children);
+  useEffect(() => {
+    const el = box.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, typing, hasEnd]);
+
+  return (
+    <div ref={box} onClick={onSkip} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div role="log" className="flex flex-col">
+        {messages.map((m, i) => (
+          <Row key={i} from={m.from} first={messages[i - 1]?.from !== m.from} gender={gender}>
+            {"card" in m ? <SajuCard saju={m.card} title={m.title} /> : <Bubble from={m.from}>{m.text}</Bubble>}
+          </Row>
+        ))}
+      </div>
+      {typing && (
+        <Row from={typing} first={messages.at(-1)?.from !== typing} gender={gender}>
+          <Bubble from={typing}>
+            <span className="flex h-6 items-center gap-1" aria-label={`${nameOf(typing, gender)} 입력 중`}>
+              {[0, 1, 2].map((n) => (
+                <i key={n} className="size-2 animate-dot rounded-full bg-current" style={{ animationDelay: `${n * 0.16}s` }} />
+              ))}
+            </span>
+          </Bubble>
+        </Row>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function Row({ from, first, gender, children }: { from: ChatMessage["from"]; first: boolean; gender: Gender; children: React.ReactNode }) {
+  if (from === "me") return <div className="mt-3 flex animate-pop justify-end pl-12">{children}</div>;
+  return (
+    <div className={`flex animate-pop gap-2.5 pr-6 ${first ? "mt-4" : "mt-1.5"}`}>
+      {first ? <Face who={from} className="size-11 shrink-0 rounded-2xl" /> : <span className="w-11 shrink-0" />}
+      <div className="min-w-0">
+        {first && <p className="mb-1 text-sm font-semibold text-soft">{nameOf(from, gender)}</p>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const BUBBLE: Record<ChatMessage["from"], string> = {
+  me: "bg-mine text-white rounded-tr-sm",
+  nuna: "bg-paper text-ink rounded-tl-sm",
+  chingu: "bg-chingu text-on-chingu rounded-tl-sm",
+};
+
+function Bubble({ from, children }: { from: ChatMessage["from"]; children: React.ReactNode }) {
+  return <div className={`w-fit whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-base leading-relaxed ${BUBBLE[from]}`}>{children}</div>;
+}

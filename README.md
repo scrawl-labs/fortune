@@ -1,0 +1,42 @@
+# 연애 대책회의 (가칭)
+
+사주를 보고 누나와 여사친이 같은 결론을 다른 말투로 말해 주는 연애 고민 단톡방. Next.js App Router, TypeScript, Tailwind.
+
+## 실행
+
+```bash
+npm install
+cp .env.example .env.local   # 키가 없어도 샘플 풀이로 끝까지 눌러볼 수 있다
+npm run dev
+npm test
+```
+
+`npm run preview:build`는 서버 없이 화면만 보는 정적 미리보기를 `out-preview/`에 만든다.
+
+## 폴더
+
+```
+app/
+  page.tsx                입력 → 단톡방 → 1:1
+  api/preview/            무료 맛보기 (템플릿, AI 비용 0)
+  api/checkout, confirm/  주문 생성, 결제 승인, 열람권 발급
+  api/reading/            열람권 확인 후 AI 한 번 호출
+components/               화면. API는 props로 받아서 서버 구현을 모른다
+lib/
+  saju/calculate.ts       사주팔자 계산 (manseryeok 라이브러리를 아는 유일한 파일)
+  saju/ilju.ts            60일주 정적 데이터
+  saju/match.ts           두 사람 일주로 보는 간단 궁합
+  template.ts             고민 유형별 무료 대화, 개발용 샘플 풀이
+  ai/reading.ts           프롬프트와 Claude 호출
+  payment/                결제사 인터페이스, 목업, 열람권 서명
+  care.ts                 폭력·자해 고민은 풀이 대신 상담 전화 안내
+```
+
+## 출시 전에 할 일
+
+- `api/reading`의 결과 저장이 메모리다. DB나 Redis로 바꿔야 결제 한 건당 한 번 호출이 지켜진다.
+- `lib/payment/provider.ts`의 순서대로 토스페이먼츠를 붙인다.
+- 이름과 생년월일을 받으므로 개인정보 처리방침과 동의 화면을 넣는다. 상대는 직접 동의한 적이 없으므로 상대 정보는 풀이에만 쓰고 저장하지 않는 쪽이 안전하다.
+- 유료 풀이에서는 이름, 사주, 고민이 Claude API로 전송된다. 생년월일 원본은 보내지 않는다.
+- 무료 API에 호출 횟수 제한을 건다.
+- 시주는 서울 경도 보정(약 32분)을 적용했다. 보정하지 않는 앱과는 시주가 다를 수 있다.
