@@ -7,9 +7,10 @@ import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 import { Bust } from "./Face";
 import { PaymentSheet } from "./PaymentSheet";
 
-export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid }: {
+export function GroupChat({ api, gender, chapters, result, replay, onSeen, onBack, onPaid }: {
   api: Api;
   gender: Gender;
+  chapters: string[];
   result: PreviewResult;
   replay: boolean;
   /** 대화를 끝까지 봤다. 다시 들어오면 처음부터 재생하지 않는다 */
@@ -55,7 +56,7 @@ export function GroupChat({ api, gender, result, replay, onSeen, onBack, onPaid 
       </ChatLog>
       {!done && <p className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink/80 px-4 py-2 text-[13px] text-white">화면을 누르면 끝까지 바로 볼 수 있어요</p>}
       {buying && (
-        <PaymentSheet api={api} who={buying} gender={gender} onClose={() => setBuying(null)} onPaid={(token) => onPaid(buying, token)} />
+        <PaymentSheet api={api} who={buying} gender={gender} chapters={chapters} onClose={() => setBuying(null)} onPaid={(token) => onPaid(buying, token)} />
       )}
     </section>
   );

@@ -26,6 +26,8 @@ lib/
   saju/calculate.ts       사주팔자 계산 (manseryeok 라이브러리를 아는 유일한 파일)
   saju/ilju.ts            60일주 정적 데이터
   saju/match.ts           두 사람 일주로 보는 간단 궁합
+  saju/compare.ts         두 사주를 글자 단위로 비교 (겹치는 것, 엇갈리는 것, 합과 충)
+  chapters.ts             유료 풀이 목차
   template.ts             고민 유형별 무료 대화, 개발용 샘플 풀이
   ai/reading.ts           프롬프트와 Claude 호출
   payment/                결제사 인터페이스, 목업, 열람권 서명

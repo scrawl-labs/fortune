@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatMessage, Gender, Who } from "@/lib/types";
 import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
+import { CompareCard } from "./CompareCard";
 import { SajuCard } from "./SajuCard";
 
 /** 메시지를 한 개씩 올린다. 화면을 누르면 끝까지 바로 보여준다 */
@@ -18,7 +19,7 @@ export function useReveal(messages: ChatMessage[], replay = true) {
   useEffect(() => {
     if (done) return;
     const next = messages[shown];
-    const wait = next.from === "me" ? 250 : "card" in next ? 900 : Math.min(700 + next.text.length * 22, 2200);
+    const wait = next.from === "me" ? 250 : "text" in next ? Math.min(700 + next.text.length * 22, 2200) : 900;
     const id = setTimeout(() => setCount(shown + 1), wait);
     return () => clearTimeout(id);
   }, [shown, done, messages]);
@@ -26,9 +27,10 @@ export function useReveal(messages: ChatMessage[], replay = true) {
   const next = done ? null : messages[shown];
   return {
     visible: messages.slice(0, shown),
-    typing: next && next.from !== "me" ? next.from : null,
+    typing: next && "text" in next && next.from !== "me" ? next.from : null,
     done,
-    skip: () => setCount(Infinity),
+    skip: () => setCount(messages.length),
+    skipAll: () => setCount(Infinity),
   };
 }
 
@@ -51,10 +53,12 @@ export function ChatHeader({ title, sub, faces, onBack }: { title: string; sub: 
   );
 }
 
-export function ChatLog({ messages, typing, gender, onSkip, children }: {
+export function ChatLog({ messages, typing, gender, follow = true, onSkip, children }: {
   messages: ChatMessage[];
   typing: Who | null;
   gender: Gender;
+  /** 새 말이 올라오면 맨 아래로 따라간다 */
+  follow?: boolean;
   onSkip?: () => void;
   children?: React.ReactNode;
 }) {
@@ -62,20 +66,22 @@ export function ChatLog({ messages, typing, gender, onSkip, children }: {
   const hasEnd = Boolean(children);
   useEffect(() => {
     const el = box.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length, typing, hasEnd]);
+    if (el && follow) el.scrollTop = el.scrollHeight;
+  }, [messages.length, typing, hasEnd, follow]);
 
   return (
     <div ref={box} onClick={onSkip} className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6">
       <div role="log" className="flex flex-col">
-        {messages.map((m, i) => (
-          <Row key={i} from={m.from} first={messages[i - 1]?.from !== m.from} gender={gender}>
-            {"card" in m ? <SajuCard saju={m.card} title={m.title} /> : <Bubble from={m.from}>{m.text}</Bubble>}
+        {messages.map((m, i) => "chapter" in m ? (
+          <h2 key={i} className={`animate-rise font-display text-[27px] leading-tight font-bold ${i ? "mt-10 border-t-2 border-ink pt-6" : "mt-3"}`}>{m.chapter}</h2>
+        ) : (
+          <Row key={i} from={m.from} first={startsGroup(messages, i)} gender={gender}>
+            {"card" in m ? <SajuCard saju={m.card} title={m.title} /> : "compare" in m ? <CompareCard compare={m.compare} names={m.names} /> : <Bubble from={m.from}>{m.text}</Bubble>}
           </Row>
         ))}
       </div>
       {typing && (
-        <Row from={typing} first={messages.at(-1)?.from !== typing} gender={gender}>
+        <Row from={typing} first={startsGroup([...messages, { from: typing, text: "" }], messages.length)} gender={gender}>
           <Bubble from={typing}>
             <span className="flex h-6 items-center gap-1" aria-label={`${nameOf(typing, gender)} 입력 중`}>
               {[0, 1, 2].map((n) => (
@@ -88,6 +94,12 @@ export function ChatLog({ messages, typing, gender, onSkip, children }: {
       {children}
     </div>
   );
+}
+
+/** 같은 사람이 이어 말하면 얼굴은 처음에만 보여준다. 장이 바뀌면 다시 보여준다 */
+function startsGroup(messages: ChatMessage[], i: number) {
+  const prev = messages[i - 1];
+  return !prev || "chapter" in prev || prev.from !== messages[i].from;
 }
 
 function Row({ from, first, gender, children }: { from: ChatMessage["from"]; first: boolean; gender: Gender; children: React.ReactNode }) {

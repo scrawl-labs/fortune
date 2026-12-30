@@ -5,6 +5,7 @@ import { calculateSaju } from "../lib/saju/calculate";
 import { ILJU } from "../lib/saju/ilju";
 import { buildPreview, buildSampleReading } from "../lib/template";
 import { josa } from "../lib/josa";
+import { compareOf, roleOf, seasonOf } from "../lib/saju/compare";
 import { matchOf } from "../lib/saju/match";
 import type { Birth, BirthInput, Saju } from "../lib/types";
 import { parseConcern, parseInput, parseMe, parsePartner } from "../lib/validate";
@@ -41,7 +42,7 @@ test("두 캐릭터의 결론이 같다", () => {
     const input = { ...base, concern, partner: { name: "서연", birth } };
     const r = buildSampleReading(input);
     for (const who of ["nuna", "chingu"] as const)
-      assert.ok(r[who].some((m) => m.includes(r.analysis.conclusion)), `${concern} ${who}`);
+      assert.ok(r.chapters.some((c) => c.id === "action" && c[who].some((m) => m.includes(r.analysis.conclusion))), `${concern} ${who}`);
   }
 });
 test("위험한 고민은 풀이 대신 도움을 안내한다", () => {
@@ -89,3 +90,25 @@ test("입력 화면은 단계별로 그 단계만 검사한다", () => {
 });
 test("없는 음력 날짜도 누구 생일인지 알려준다", () =>
   assert.throws(() => buildPreview({ ...base, partner: { name: "서연", birth: { birth: "19980145", calendar: "lunar", time: null } } }), /상대 생년월일이 달력에 없는/));
+
+test("두 사주 비교: 계절, 없는 기운, 합과 충", () => {
+  const a = calculateSaju({ birth: "19970314", calendar: "solar", time: "08:20" }); // 경진 을묘 계묘 정축
+  const b = calculateSaju({ birth: "19981102", calendar: "solar", time: null }); // 계축 임술 무인
+  assert.equal(seasonOf(a), "봄");
+  assert.equal(seasonOf(b), "가을");
+  assert.equal(roleOf(a).short, "내 방식"); // 을목 일간에 일간 말고도 목이 둘
+  const c = compareOf(a, b, "서연");
+  assert.ok(c.links.some((l) => l.includes("월주") && l.includes("묘술 합")));
+  assert.ok(compareOf(a, a, "나").rows.every((r) => r.same));
+});
+test("유료 풀이: 모든 장이 두 말투로 차 있고 같은 말을 되풀이하지 않는다", () => {
+  for (const birth of ["19981102", "19990101", "19960720", "20000229", null]) {
+    const r = buildSampleReading({ ...base, partner: { name: "서연", birth: birth ? { birth, calendar: "solar", time: null } : null } });
+    assert.equal(r.chapters.length, birth ? 8 : 7);
+    assert.equal(r.compare === null, birth === null);
+    for (const who of ["nuna", "chingu"] as const) {
+      const all = r.chapters.flatMap((c) => { assert.ok(c[who].length >= 3, `${c.id} ${who}`); return c[who]; });
+      assert.equal(new Set(all).size, all.length);
+    }
+  }
+});

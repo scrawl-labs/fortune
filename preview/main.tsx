@@ -20,6 +20,6 @@ const api: Api = {
 createRoot(document.getElementById("root")!).render(
   <App
     api={api}
-    initial={{ name: "지훈", partner: { name: "서연", birth: { birth: "19981102", calendar: "solar", time: null } }, birth: "19970314", calendar: "solar", time: "08:20", gender: "M", concern: "썸 타는 사람이 답장이 점점 느려져. 내가 뭘 잘못한 걸까?" }}
+    initial={{ name: "지훈", partner: { name: "서연", birth: { birth: "19980607", calendar: "solar", time: null } }, birth: "19970314", calendar: "solar", time: "08:20", gender: "M", concern: "썸 타는 사람이 답장이 점점 느려져. 내가 뭘 잘못한 걸까?" }}
   />,
 );

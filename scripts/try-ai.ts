@@ -29,9 +29,15 @@ async function main() {
         console.log("분석", r.analysis);
         if (/(사주|궁합)[^.]{0,8}(없|모르|모름)/.test(JSON.stringify(r))) problems.push("사주를 모른다는 말이 나왔다");
         for (const who of ["nuna", "chingu"] as const) {
-          console.log(`\n[${who}]\n${r[who].join("\n")}`);
-          if (r[who].length < 6 || r[who].length > 8) problems.push(`${who} 메시지가 ${r[who].length}개 (6~8개여야 함)`);
-          if (/\p{Extended_Pictographic}/u.test(r[who].join(""))) problems.push(`${who}에 이모지가 있다`);
+          const all = r.chapters.flatMap((c) => c[who]);
+          console.log(`\n[${who}] 메시지 ${all.length}개, ${all.join("").length}자`);
+          for (const c of r.chapters) {
+            console.log(`\n# ${c.title}\n${c[who].join("\n")}`);
+            const [min, max] = c.id === "cases" ? [3, 3] : [3, 5];
+            if (c[who].length < min || c[who].length > max) problems.push(`${who} "${c.title}" 메시지가 ${c[who].length}개`);
+          }
+          if (new Set(all).size < all.length) problems.push(`${who}가 같은 말을 두 번 했다`);
+          if (/\p{Extended_Pictographic}/u.test(all.join(""))) problems.push(`${who}에 이모지가 있다`);
         }
       }
       console.log(problems.length ? `\n확인 필요: ${problems.join(", ")}` : care ? "\n통과 (풀이 대신 상담 안내)" : "\n통과");

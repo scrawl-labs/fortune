@@ -1,12 +1,12 @@
 import type { Element, Saju } from "../types";
 
-const STEM_HAP = ["갑기", "을경", "병신", "정임", "무계"];
-const BRANCH_CHUNG = ["자오", "축미", "인신", "묘유", "진술", "사해"];
-const BRANCH_HAP = ["자축", "인해", "묘술", "진유", "사신", "오미"];
+export const STEM_HAP = ["갑기", "을경", "병신", "정임", "무계"];
+export const BRANCH_CHUNG = ["자오", "축미", "인신", "묘유", "진술", "사해"];
+export const BRANCH_HAP = ["자축", "인해", "묘술", "진유", "사신", "오미"];
 /** 앞의 오행이 뒤를 낳는다 */
-const CYCLE: Element[] = ["목", "화", "토", "금", "수"];
+export const CYCLE: Element[] = ["목", "화", "토", "금", "수"];
 
-const has = (list: string[], a: string, b: string) => list.includes(a + b) || list.includes(b + a);
+export const has = (list: string[], a: string, b: string) => list.includes(a + b) || list.includes(b + a);
 
 /** 두 사람의 일주만 놓고 보는 간단 궁합. 두 캐릭터가 같이 쓰는 문장 하나를 돌려준다 */
 export function matchOf(me: Saju, partner: Saju): string {

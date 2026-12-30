@@ -7,7 +7,7 @@ import { buildSampleReading } from "@/lib/template";
 import type { ReadingResult } from "@/lib/types";
 import { InputError, parseInput } from "@/lib/validate";
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 /**
  * 결제 한 건에 AI 호출 한 번. 새로고침이나 재시도는 저장된 결과를 돌려준다.

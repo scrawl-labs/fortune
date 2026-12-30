@@ -39,7 +39,9 @@ export interface Saju {
 
 export type ChatMessage =
   | { from: "me" | Who; text: string }
-  | { from: Who; card: Saju; title: string };
+  | { from: Who; card: Saju; title: string }
+  | { from: Who; compare: Compare; names: [string, string] }
+  | { from: Who; chapter: string };
 
 /** 두 캐릭터가 공유하는 분석. 말투를 입히기 전 단계라 결론이 갈릴 수 없다 */
 export interface Analysis {
@@ -48,10 +50,30 @@ export interface Analysis {
   conclusion: string;
 }
 
-export interface Reading {
-  analysis: Analysis;
+/** 두 사주를 글자 단위로 비교한 결과. rows는 표로, 나머지는 풀이의 재료로 쓴다 */
+export interface Compare {
+  rows: { label: string; me: string; them: string; same: boolean }[];
+  same: string[];
+  differ: string[];
+  fills: string[];
+  links: string[];
+}
+
+export type ChapterId = "me" | "partner" | "habit" | "fit" | "same" | "differ" | "match" | "now" | "cases" | "action";
+
+/** 한 장. 두 캐릭터가 같은 내용을 자기 말투로 말한다 */
+export interface Chapter {
+  id: ChapterId;
+  title: string;
   nuna: string[];
   chingu: string[];
+}
+
+export interface Reading {
+  analysis: Analysis;
+  chapters: Chapter[];
+  /** 상대 생일을 모르면 null */
+  compare: Compare | null;
   /** sample: API 키 없이 템플릿으로 만든 개발용 풀이 */
   source: "ai" | "sample";
 }

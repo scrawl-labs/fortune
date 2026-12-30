@@ -22,18 +22,28 @@ export function PrivateChat({ api, input, who, token, onBack }: {
   }, [api, input, token]);
   useEffect(load, [load]);
 
+  const chapters = result?.kind === "reading" ? result.reading.chapters : [];
+  /** 여기까지 열었다. 한 장씩 읽게 한다 */
+  const [open, setOpen] = useState(1);
+  const [all, setAll] = useState(false);
   const messages = useMemo<ChatMessage[]>(() => {
     if (!result) return [];
-    const texts = result.kind === "care" ? [result.message] : result.reading[who];
-    return texts.map((text) => ({ from: who, text }));
-  }, [result, who]);
-  const { visible, typing, done, skip } = useReveal(messages);
+    if (result.kind === "care") return [{ from: who, text: result.message }];
+    const { chapters, compare } = result.reading;
+    return chapters.slice(0, open).flatMap((c): ChatMessage[] => [
+      { from: who, chapter: c.title },
+      ...(c.id === "same" && compare ? [{ from: who, compare, names: [input.name, input.partner.name] } as ChatMessage] : []),
+      ...c[who].map((text) => ({ from: who, text })),
+    ]);
+  }, [result, who, open, input]);
+  const { visible, typing, done, skip, skipAll } = useReveal(messages);
+  const next = chapters[open];
   const waiting = !result && !error;
 
   return (
     <section className="flex h-full flex-col">
       <ChatHeader title={nameOf(who, input.gender)} sub={taglineOf(who)} faces={[who]} onBack={onBack} />
-      <ChatLog messages={visible} typing={waiting ? who : typing} gender={input.gender} onSkip={done ? undefined : skip}>
+      <ChatLog messages={visible} typing={waiting ? who : typing} gender={input.gender} follow={!all} onSkip={done ? undefined : skip}>
         {waiting && <Waiting />}
         {error && (
           <div role="alert" className="mt-4 text-center">
@@ -41,7 +51,16 @@ export function PrivateChat({ api, input, who, token, onBack }: {
             <button onClick={load} className="btn mt-4">다시 불러오기</button>
           </div>
         )}
-        {result && done && (
+        {next && done && (
+          <div className="mt-7 animate-rise">
+            <button onClick={() => setOpen(open + 1)} className="btn w-full">다음, {next.title}</button>
+            <p className="mt-1 flex items-center justify-between text-[14px] text-soft">
+              <span className="tabular-nums">{chapters.length}장 중 {open}장</span>
+              <button onClick={() => { setAll(true); setOpen(chapters.length); skipAll(); }} className="h-11 px-2 font-semibold underline underline-offset-4">한 번에 다 보기</button>
+            </p>
+          </div>
+        )}
+        {result && done && !next && (
           <div className="mt-9 animate-rise text-center">
             {result.kind === "reading" && <Verdict text={result.reading.analysis.conclusion} gender={input.gender} />}
             {result.kind === "reading" && result.reading.source === "sample" && (
@@ -55,14 +74,14 @@ export function PrivateChat({ api, input, who, token, onBack }: {
   );
 }
 
-/** 풀이는 10초 넘게 걸리기도 해서 기다리는 동안 문구를 바꿔 준다. 실제 진행률은 아니다 */
-const WAITING = ["네 고민 다시 읽는 중", "사주 펼쳐 보는 중", "둘 사이 따져 보는 중", "할 말 고르는 중"];
+/** 풀이가 길어서 수십 초 걸리기도 한다. 기다리는 동안 문구를 바꿔 준다. 실제 진행률은 아니다 */
+const WAITING = ["네 고민 다시 읽는 중", "사주 펼쳐 보는 중", "둘 사이 따져 보는 중", "할 말 고르는 중", "길게 쓰는 중. 조금만 기다려"];
 
 function Waiting() {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (i === WAITING.length - 1) return;
-    const id = setTimeout(() => setI(i + 1), 3200);
+    const id = setTimeout(() => setI(i + 1), 5000);
     return () => clearTimeout(id);
   }, [i]);
   return <p key={i} role="status" className="mt-3 ml-[54px] animate-rise text-[13px] text-soft">{WAITING[i]}</p>;

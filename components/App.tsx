@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Api, BirthInput, PreviewResult, Who } from "@/lib/types";
+import { chapterTitles } from "@/lib/chapters";
 import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
 import { PrivateChat } from "./PrivateChat";
@@ -41,6 +42,7 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
         <GroupChat
           api={api}
           gender={input.gender!}
+          chapters={chapterTitles(input as BirthInput)}
           result={result}
           replay={replay}
           onSeen={() => setReplay(false)}
