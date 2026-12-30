@@ -1,5 +1,6 @@
 import { createReading } from "../lib/ai/reading";
 import { calculateSaju } from "../lib/saju/calculate";
+import { topicOf } from "../lib/template";
 import type { BirthInput } from "../lib/types";
 import { parseInput } from "../lib/validate";
 
@@ -24,14 +25,16 @@ async function main() {
       const problems: string[] = [];
       if ((r === null) !== care) problems.push(care ? "care로 걸러야 하는데 풀이가 나왔다" : "평범한 고민인데 care로 걸렀다");
       if (r) {
+        console.log("단톡방 결론:", topicOf(input.concern).action);
         console.log("분석", r.analysis);
+        if (/모름|정보 없음|사주(는|를)? 모르/.test(JSON.stringify(r))) problems.push("사주를 모른다는 말이 나왔다");
         for (const who of ["nuna", "chingu"] as const) {
           console.log(`\n[${who}]\n${r[who].join("\n")}`);
           if (r[who].length < 6 || r[who].length > 8) problems.push(`${who} 메시지가 ${r[who].length}개 (6~8개여야 함)`);
           if (/\p{Extended_Pictographic}/u.test(r[who].join(""))) problems.push(`${who}에 이모지가 있다`);
         }
       }
-      console.log(problems.length ? `\n확인 필요: ${problems.join(", ")}` : "\n통과");
+      console.log(problems.length ? `\n확인 필요: ${problems.join(", ")}` : care ? "\n통과 (풀이 대신 상담 안내)" : "\n통과");
       if (problems.length) process.exitCode = 1;
     } catch (e) {
       console.error("실패:", e instanceof Error ? e.message : e);
