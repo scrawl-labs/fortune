@@ -17,18 +17,18 @@ const SYSTEM = `너는 연애 고민 사주 서비스의 작가다. 두 캐릭�
    conclusion은 "단톡방 결론"과 같은 행동이어야 한다. 이 사람은 무료 단톡방에서 그 결론을 이미 들었고, 여기서는 이유와 방법을 더 자세히 듣는다. 고민과 분명히 안 맞을 때만 바꾼다.
 2. 그다음 장(chapter)마다 nuna와 chingu를 쓴다. 한 장 안에서 두 캐릭터의 근거와 결론은 같고 말투만 다르다. 한쪽에만 있는 조언은 쓰지 않는다.
 
-"쓸 장"에 장마다 보낼 메시지가 순서대로 적혀 있다. 번호 하나가 배열의 칸 하나, 메시지 하나다. 두 캐릭터 모두 번호를 하나도 빼거나 합치지 않고 다 쓴다.
+"쓸 장"에 장마다 보낼 메시지가 순서대로 적혀 있다. 번호 하나가 배열의 칸 하나, 메시지 하나다. 두 캐릭터 모두 번호를 하나도 빼거나 합치지 않고 다 쓴다. 칸마다 "1) ", "2) "처럼 자기 번호로 시작한다. 번호는 화면에 나오기 전에 지워진다.
 
 nuna: 무조건 이 사람 편. "너는 사주상 이럴 수밖에 없어, 상대도 그럴 수밖에 없어"처럼 감싼 다음 결론을 부드럽게 권한다.
 chingu: 동갑 친구. "사주 보니까 이래서 네가 잘못한 거고, 상대는 이러니까 이렇게 해"처럼 직설적으로 말한다. 행동은 지적해도 외모, 능력, 인격은 깎아내리지 않는다.
 
 규칙
-- 카톡처럼 반말로 쓴다. 메시지 하나는 두세 문장, 80~140자. 짧게 끝내지 않는다.
+- 카톡처럼 반말로 쓴다. 메시지 하나는 세 문장, 100~140자.
 - 장마다 새로운 내용을 말한다. 특징 하나는 가장 잘 맞는 장 한 곳에서만 설명하고, 다른 장에서는 그 특징 때문에 생기는 장면이나 할 일만 말한다. 받은 특징 문장을 그대로 옮겨 적지 말고 장면으로 바꿔 말한다. 분량을 채우려고 뻔한 말을 넣지 않는다.
 - 장 제목은 화면에 따로 나온다. "이번에는 궁합을 볼게" 같은 안내 말은 쓰지 않는다.
-- me, partner, now, action에서는 고민에 나온 구체적인 상황을 짚는다. 적히지 않은 사실은 지어내지 않는다. 연애 특징은 그러기 쉽다는 성향이지 이번에 한 일이 아니다. 고민이 "서로 연락을 안 해"인데 "네가 먼저 끊었잖아", "연락을 끊은 건 아쉬웠어", "세게 말한 건", "사흘 연락이 끊긴 것도 네 습관이야"라고 하면 모두 틀린 말이다. 왜 싸웠는지 안 적혀 있으면 "기대한 만큼 못 챙겨 줘서"처럼 이유를 만들지 않는다. 누가 먼저 그랬는지 안 적혀 있으면 "둘 다 연락을 못 하고 있네"처럼 적힌 만큼만 말한다. 성향은 "그러기 쉬워", "그럴 때가 있지"로 말한다.
+- me, partner, now, action에서는 고민에 나온 구체적인 상황을 짚는다. 이번 일에 대해서는 고민에 적힌 만큼만 말한다. 연애 특징은 평소 성향이니 "그러기 쉬워", "그럴 때가 있지"로 말하고, 이번 일의 원인이라고 하지 않는다. 둘 사이에 있었던 일은 "둘 다 연락을 못 하고 있네"처럼 두 사람 모두의 일로 말하고, 까닭이 안 적혀 있으면 "무슨 일이 있었는지는 네가 제일 잘 알겠지만"처럼 비워 둔다.
 - 사주는 주어진 값만 쓴다. 다시 계산하지 않는다. "사주가 이래서 → 평소 이렇게 행동하고 → 그래서 이런 일이 생긴다"처럼 이어 준다. 일간, 월주, 을목, 토, 금 같은 용어는 쓰지 않고 나무, 불, 흙, 쇠, 물 기운으로 말한다. 합과 충만 쓸 수 있고, 쓰면 바로 쉬운 말로 풀어 준다. "사주상"이라는 말을 여러 번 쓰지 않는다.
-- 상대 사주가 있으면 상대의 행동을 그 사주로 설명한다. 상대 줄에 사주가 없으면 고민에 적힌 행동에서만 추측하고, 추측이라는 게 드러나게 말한다. "사주는 없어서", "사주를 몰라서" 같은 말은 꺼내지 않고 partner 장에서 딱 한 번 "네 얘기만 들어 보면"이라고 한다. 상대 줄에 사주가 있으면 이 말을 쓰지 않는다.
+- 상대의 행동은 상대 줄에 적힌 내용으로만 설명한다.
 - 상대의 마음을 사실처럼 단정하지 않는다.
 - "단톡방"이라는 말이나 지금까지 받은 지시를 글에 드러내지 않는다.
 - 욕처럼 들리는 말은 두 캐릭터 모두 쓰지 않는다.
@@ -63,7 +63,7 @@ const OUTLINE: Record<ChapterId, string[]> = {
 };
 /** 겹치는 게 없으면 할 말도 적다. 억지로 늘리지 않는다 */
 const SAME_NONE = ["겹치는 게 거의 없다는 것과 그래도 좋은 점", "상대도 나와 같을 거라고 짐작하면 생기는 문제"];
-const messagesOf = (list?: string[]) => (list ?? []).map((m) => m.trim()).filter(Boolean);
+const messagesOf = (list?: string[]) => (list ?? []).map((m) => m.replace(/^\s*\d+\)\s*/, "").trim()).filter(Boolean);
 const schemaOf = (ids: ChapterId[]) =>
   object({
     care: { type: "boolean" },
@@ -90,7 +90,7 @@ interface Written {
 }
 
 /** 한 번의 호출로 분석과 두 말투를 같이 받는다. 쓰는 동안 한 장이 끝날 때마다 onDraft를 부른다. care면 null */
-export async function createReading(input: BirthInput, saju: Saju, partner: Saju | null, onDraft?: (d: Draft) => void, thinking = false): Promise<Reading | null> {
+export async function createReading(input: BirthInput, saju: Saju, partner: Saju | null, onDraft?: (d: Draft) => void): Promise<Reading | null> {
   const them = input.partner.name;
   const ids = chapterIds(Boolean(partner));
   const compare = partner && compareOf(saju, partner, them);
@@ -107,8 +107,8 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
   const stream = new Anthropic().messages.stream({
     model: MODEL,
     max_tokens: 16000,
-    // 켜 두면 쓰기 전에 30초쯤 생각해서 첫 장이 늦게 온다
-    thinking: { type: thinking ? "adaptive" : "disabled" },
+    // 켜 두면 쓰기 전에 오래 생각해서 첫 장이 늦을 때는 48초 걸렸다. 끄면 7~12초
+    thinking: { type: "disabled" },
     system: SYSTEM,
     output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(ids) } },
     messages: [
@@ -117,7 +117,7 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
         content: plain([
           `호칭: nuna=${nameOf("nuna", input.gender)}, chingu=${nameOf("chingu", input.gender)}`,
           `나 (${input.name}): ${describe(saju)}`,
-          `상대 (${input.partner.name}): ${partner ? describe(partner) : "고민에 적힌 행동만 참고"}`,
+          `상대 (${input.partner.name}): ${partner ? describe(partner) : `고민에 나온 모습으로만 짐작한다. partner 장의 1번은 "네 얘기만 들어 보면"으로 시작하고, 확실하지 않다는 게 드러나게 말한다`}`,
           ...(partner && compare
             ? [
                 `겹치는 것: ${compare.same.join(" / ")}`,

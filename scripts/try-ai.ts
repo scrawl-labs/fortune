@@ -4,7 +4,7 @@ import { topicOf } from "../lib/template";
 import type { BirthInput } from "../lib/types";
 import { parseInput } from "../lib/validate";
 
-/** 실제 API로 유료 풀이를 시험한다. 풀이를 열여덟 번 쓰는 만큼 비용이 든다. 실행: npm run try-ai */
+/** 실제 API로 유료 풀이를 시험한다. 풀이를 아홉 번 쓰는 만큼 비용이 든다. 실행: npm run try-ai */
 const base = { name: "지훈", gender: "M", birth: "19970314", calendar: "solar", time: "08:20" };
 const partner = { name: "서연", birth: { birth: "19981102", calendar: "solar", time: null } };
 
@@ -40,14 +40,14 @@ function repeated(chapters: string[]) {
 type Case = (typeof CASES)[number];
 
 /** 한 번 쓰고 검사한다 */
-async function run({ care, input }: Case, thinking: boolean) {
+async function run({ care, input }: Case) {
   const start = Date.now();
   const seconds = () => (Date.now() - start) / 1000;
   let first = 0;
   const problems: string[] = [];
   let r: Awaited<ReturnType<typeof createReading>> = null;
   try {
-    r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth), () => { first ||= seconds(); }, thinking);
+    r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth), () => { first ||= seconds(); });
     if ((r === null) !== care) problems.push(care ? "care로 걸러야 하는데 풀이가 나왔다" : "평범한 고민인데 care로 걸렀다");
   } catch (e) {
     problems.push(`실패: ${e instanceof Error ? e.message : e}`);
@@ -68,7 +68,7 @@ async function run({ care, input }: Case, thinking: boolean) {
     for (const who of ["nuna", "chingu"] as const) {
       const all = chapters.flatMap((c) => c[who]);
       const short = chapters.filter((c) => c[who].length < (c.id === "same" ? 2 : 3) || c[who].length > 5);
-      if (short.length) problems.push(`${who} 메시지 수가 안 맞는 장 ${short.length}개`);
+      if (short.length) problems.push(`${who} 메시지 수가 안 맞는 장: ${short.map((c) => `${c.title} ${c[who].length}개`).join(", ")}`);
       const again = repeated(chapters.map((c) => c[who].join(" ")));
       if (again.length) problems.push(`${who}가 여러 장에서 되풀이한 말: ${again.join(" / ")}`);
       if (new Set(all).size < all.length) problems.push(`${who}가 같은 말을 두 번 했다`);
@@ -77,31 +77,29 @@ async function run({ care, input }: Case, thinking: boolean) {
   return { r, first, total, count, problems };
 }
 
-/** 같은 고민도 쓸 때마다 달라서 세 번씩 쓴다. 생각을 끈 것과 켠 것을 견줘 본다 */
+/** 같은 고민도 쓸 때마다 달라서 세 번씩 쓴다 */
 const TIMES = 3;
 
 async function main() {
   const summary: string[] = [];
-  for (const thinking of [false, true]) {
-    for (const c of CASES) {
-      const name = `${thinking ? "생각 켬" : "생각 끔"} | ${c.title}`;
-      console.log(`쓰는 중: ${name} (${TIMES}번)`);
-      const runs = await Promise.all(Array.from({ length: TIMES }, () => run(c, thinking)));
-      const sample = runs.find((x) => x.r)?.r;
-      if (sample && !thinking) {
-        console.log(`\n=== ${c.title}\n결론: ${sample.analysis.conclusion}`);
-        for (const who of ["nuna", "chingu"] as const) {
-          console.log(`\n[${who}]`);
-          for (const ch of sample.chapters) console.log(`\n# ${ch.title}\n${ch[who].map((m) => `- ${m}`).join("\n")}`);
-        }
-        console.log();
+  for (const c of CASES) {
+    const name = c.title;
+    console.log(`쓰는 중: ${name} (${TIMES}번)`);
+    const runs = await Promise.all(Array.from({ length: TIMES }, () => run(c)));
+    const sample = runs.find((x) => x.r)?.r;
+    if (sample) {
+      console.log(`\n=== ${c.title}\n결론: ${sample.analysis.conclusion}`);
+      for (const who of ["nuna", "chingu"] as const) {
+        console.log(`\n[${who}]`);
+        for (const ch of sample.chapters) console.log(`\n# ${ch.title}\n${ch[who].map((m) => `- ${m}`).join("\n")}`);
       }
-      summary.push(name);
-      for (const x of runs) {
-        const speed = x.first ? `첫 장 ${x.first.toFixed(1)}초, ` : "";
-        summary.push(`  ${speed}끝 ${x.total.toFixed(1)}초, ${x.count}자, ${x.problems.join(" / ") || "통과"}`);
-        if (x.problems.length && !thinking) process.exitCode = 1;
-      }
+      console.log();
+    }
+    summary.push(name);
+    for (const x of runs) {
+      const speed = x.first ? `첫 장 ${x.first.toFixed(1)}초, ` : "";
+      summary.push(`  ${speed}끝 ${x.total.toFixed(1)}초, ${x.count}자, ${x.problems.join(" / ") || "통과"}`);
+      if (x.problems.length) process.exitCode = 1;
     }
   }
   console.log(`\n=== 요약\n${summary.join("\n")}`);
