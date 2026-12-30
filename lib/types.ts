@@ -95,10 +95,14 @@ export type PreviewResult =
 export type ReadingResult = { kind: "reading"; reading: Reading } | { kind: "care"; message: string };
 
 export interface CheckoutSession {
+  /** 서명한 주문서. 승인할 때 돌려보낸다 */
+  ticket: string;
+  /** 결제사에 보내는 주문번호 */
   orderId: string;
   orderName: string;
   amount: number;
   provider: "mock" | "toss";
+  clientKey?: string;
 }
 
 /** 화면이 쓰는 API. Next 앱은 HTTP로, 미리보기는 브라우저 안에서 구현한다 */
@@ -110,7 +114,7 @@ export interface Api {
   preview(input: BirthInput): Promise<PreviewResult>;
   checkout(): Promise<CheckoutSession>;
   /** 결제 승인 후 풀이 열람권(token)을 돌려준다. 열람권 하나로 두 캐릭터의 풀이를 다 본다 */
-  confirm(session: CheckoutSession): Promise<{ token: string }>;
+  confirm(p: { ticket: string; paymentKey?: string }): Promise<{ token: string }>;
   /** 쓰는 동안 한 장이 끝날 때마다 onDraft를 부른다 */
   reading(input: BirthInput, token: string, onDraft?: (d: Draft) => void): Promise<ReadingResult>;
 }

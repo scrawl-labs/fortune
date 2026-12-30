@@ -51,6 +51,6 @@ export const httpApi: Api & { saved(token: string): Promise<Saved>; erase(token:
     return buildPreview(input);
   },
   checkout: () => post("/api/checkout", {}),
-  confirm: (s) => post("/api/confirm", { orderId: s.orderId }),
+  confirm: (p) => post("/api/confirm", p),
   reading: (input, token, onDraft) => readStream({ input, token }, onDraft),
 };

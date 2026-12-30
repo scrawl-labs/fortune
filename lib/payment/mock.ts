@@ -4,4 +4,5 @@ import type { PaymentProvider } from "./provider";
 export const mockProvider: PaymentProvider = {
   name: "mock",
   async approve() {},
+  async refund() {},
 };

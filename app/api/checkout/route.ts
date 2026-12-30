@@ -6,10 +6,14 @@ import type { CheckoutSession } from "@/lib/types";
 
 export const POST = () =>
   handle(async (): Promise<CheckoutSession> => {
+    const provider = getProvider();
+    const orderId = randomUUID();
     return {
-      orderId: sign("order", randomUUID(), 60 * 30),
+      ticket: sign("order", orderId, 60 * 30),
+      orderId,
       orderName: "1:1 사주 풀이",
       amount: PRICE, // 금액은 항상 서버가 정한다
-      provider: getProvider().name,
+      provider: provider.name,
+      clientKey: provider.clientKey,
     };
   });

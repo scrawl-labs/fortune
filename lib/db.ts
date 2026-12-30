@@ -19,8 +19,11 @@ const SCHEMA = `create table if not exists orders (
   people jsonb,
   reading jsonb,
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null
+  expires_at timestamptz not null,
+  refunded_at timestamptz
 )`;
+/** 먼저 만든 표에 나중에 더한 칸 */
+const LATER = "alter table orders add column if not exists refunded_at timestamptz";
 
 async function connect(): Promise<Query> {
   const url = process.env.DATABASE_URL;
@@ -38,6 +41,7 @@ async function connect(): Promise<Query> {
     query = async <T>(text: string, params?: unknown[]) => (await lite.query<T>(text, params)).rows;
   }
   await query(SCHEMA);
+  await query(LATER);
   return query;
 }
 

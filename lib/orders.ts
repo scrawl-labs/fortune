@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { db } from "./db";
+import { getProvider } from "./payment/provider";
 import { secret } from "./payment/token";
 import type { BirthInput, People, Reading, ReadingResult } from "./types";
 import { InputError } from "./validate";
@@ -98,6 +99,26 @@ export async function readOnce(
     }
   }
   throw new InputError("풀이를 아직 쓰고 있어요. 잠시 뒤에 다시 불러와 주세요.");
+}
+
+/** AI가 위험한 고민으로 걸러서 풀이를 주지 않은 결제를 전액 취소한다. 실패하면 다음에 열 때 다시 시도한다. 취소됐으면 true */
+export async function refundCare(id: string): Promise<boolean> {
+  const q = await db();
+  const [o] = await q<{ provider: string; payment_key: string | null; refunded_at: Date | null }>(
+    "select provider, payment_key, refunded_at from orders where id = $1 and status = 'care'", [id],
+  );
+  if (!o) return false;
+  if (o.refunded_at) return true;
+  try {
+    const provider = getProvider();
+    if (provider.name !== o.provider) throw new Error(`${o.provider} 결제를 ${provider.name}로 취소할 수 없음`);
+    await provider.refund({ orderId: id, paymentKey: o.payment_key, reason: "풀이를 제공하지 않음" });
+    await q("update orders set refunded_at = now() where id = $1", [id]);
+    return true;
+  } catch (e) {
+    console.error("환불 실패. 직접 취소해야 할 수 있음:", id, e);
+    return false;
+  }
 }
 
 /** 손님이 지웠다. 결제 기록만 남는다 */

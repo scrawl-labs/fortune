@@ -4,21 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import type { Api, CheckoutSession, Gender, Who } from "@/lib/types";
 import { ctaOf, nameOf } from "@/lib/persona";
 import { Bust } from "./Face";
+import { openToss } from "./toss";
 
-/** 결제 목업. 토스페이먼츠를 붙일 때 pay()에서 결제창을 띄우면 된다 (lib/payment/provider.ts 참고) */
-export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
+/** 주문 확인과 동의. 결제사가 토스면 결제창을 띄우고, 목업이면 바로 승인한다 */
+export function PaymentSheet({ api, who, gender, chapters, onClose, onLeave, onPaid }: {
   api: Api;
   who: Who;
   gender: Gender;
   /** 풀이 목차 */
   chapters: string[];
   onClose: () => void;
+  /** 결제창으로 떠나기 전에 적은 내용을 챙긴다 */
+  onLeave: (ticket: string) => void;
   onPaid: (token: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [session, setSession] = useState<CheckoutSession | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** 결제창이 떠 있는 동안에는 이 창을 숨긴다. 그대로 두면 결제창을 가린다 */
+  const away = useRef(false);
   const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
@@ -37,17 +42,30 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
     setBusy(true);
     setError("");
     try {
-      onPaid((await api.confirm(session)).token);
+      if (session.provider === "toss") {
+        onLeave(session.ticket);
+        away.current = true;
+        dialog.current?.close();
+        await openToss(session);
+        back("");
+      } else onPaid((await api.confirm({ ticket: session.ticket })).token);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "결제하지 못했어요.");
-      setBusy(false);
+      back(session.provider === "toss" ? "결제창을 열지 못했어요. 잠시 뒤에 다시 해 주세요." : e instanceof Error ? e.message : "결제하지 못했어요.");
+      console.error(e);
     }
   }
+  function back(message: string) {
+    if (away.current && !dialog.current?.open) dialog.current?.showModal();
+    away.current = false;
+    setError(message);
+    setBusy(false);
+  }
+  const testing = session && (session.provider !== "toss" || session.clientKey?.startsWith("test_"));
 
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      onClose={() => !away.current && onClose()}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       aria-labelledby="pay-title"
       className="m-auto max-h-[calc(100%-24px)] w-[min(380px,100%-32px)] rounded-[28px] bg-wall text-ink open:animate-rise backdrop:bg-[#0a0d1880]"
@@ -76,10 +94,10 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-red">{error}</p>}
         <button onClick={pay} disabled={!session || busy} className="btn mt-2 w-full">
-          {busy ? "확인 중" : "테스트로 결제하기"}
+          {busy ? "여는 중" : testing ? "테스트로 결제하기" : session ? `${session.amount.toLocaleString("ko-KR")}원 결제하기` : "결제하기"}
         </button>
         <button onClick={() => dialog.current?.close()} className="mt-1 h-12 w-full text-[15px] font-semibold text-soft">다음에 할게</button>
-        {session?.provider !== "toss" && <p className="pb-2 text-center text-[13px] text-soft">목업이라 돈은 빠져나가지 않아요.</p>}
+        {testing && <p className="pb-2 text-center text-[13px] text-soft">테스트라 돈은 빠져나가지 않아요.</p>}
       </div>
     </dialog>
   );

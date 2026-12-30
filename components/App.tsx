@@ -6,7 +6,7 @@ import { chapterTitles } from "@/lib/chapters";
 import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
 import { PrivateChat } from "./PrivateChat";
-import { dropPending, forget, holdPending, listPurchases, remember, type Purchase } from "./purchases";
+import { dropPending, forget, holdOrder, holdPending, listPurchases, remember, takeResumed, type Purchase } from "./purchases";
 import { useBackStack } from "./useBackStack";
 
 /** 화면 번호. 0부터 LAST_STEP까지는 입력 단계 */
@@ -30,6 +30,18 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
   useEffect(() => {
     if (api.saves) setPast(listPurchases());
   }, [api, view]);
+
+  // 결제를 못 끝내고 돌아왔으면 적은 내용을 되살려 단톡방부터 보여준다
+  const resume = useEffectEvent(async () => {
+    const before = api.saves && takeResumed();
+    if (!before) return;
+    const r = await api.preview(before);
+    setInput(before);
+    setResult(r);
+    setReplay(false);
+    push(GROUP);
+  });
+  useEffect(() => void resume(), []);
 
   // 결제하면 바로 풀이를 부른다. 단톡방으로 돌아가 있어도 계속 받는다
   const waitingFor = paid && !paid.reading ? paid.token : null;
@@ -84,12 +96,13 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
             setWho(next);
             push(PRIVATE);
           }}
+          onLeave={(next, ticket) => holdOrder(ticket, input as BirthInput, next)}
           onPaid={(next, token) => {
             setWho(next);
             if (api.saves) {
               const bought = input as BirthInput;
               remember(token, `${bought.name}, ${bought.partner.name}`);
-              holdPending(token, bought);
+              holdPending(token, bought, next);
             }
             setPaid({ token, reading: null, seen: [] });
             push(PRIVATE);

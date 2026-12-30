@@ -13,6 +13,9 @@ export const CARE_VIOLENCE =
 
 export const CARE_BOTH = `${CARE_VIOLENCE} 죽고 싶을 만큼 힘들면 109에 전화해 줘.`;
 
+/** 결제한 뒤에 걸러졌을 때 */
+export const careAfterPaid = (refunded: boolean) => `${CARE_BOTH} ${refunded ? "결제는 전부 취소했어." : "결제 취소는 아직 처리하고 있어."}`;
+
 export function careMessage(concern: string): string | null {
   if (SELF_HARM.test(concern)) return CARE_SELF_HARM;
   if (VIOLENCE.test(concern)) return CARE_VIOLENCE;

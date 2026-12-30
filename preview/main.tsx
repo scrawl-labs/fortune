@@ -8,6 +8,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const api: Api = {
   preview: async (input) => buildPreview(input),
   checkout: async () => ({
+    ticket: "preview",
     orderId: "preview",
     orderName: "1:1 사주 풀이",
     amount: 3900,

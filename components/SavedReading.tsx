@@ -5,7 +5,7 @@ import { httpApi } from "@/lib/api-client";
 import { chapterTitles } from "@/lib/chapters";
 import type { Draft, People, ReadingResult, Who } from "@/lib/types";
 import { PrivateChat } from "./PrivateChat";
-import { dropPending, forget, pendingFor } from "./purchases";
+import { dropPending, forget, pendingFor, pendingWho } from "./purchases";
 
 const goHome = () => window.location.assign("/");
 
@@ -19,6 +19,8 @@ export function SavedReading() {
   const [note, setNote] = useState("풀이 가져오는 중");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  /** 방금 결제했으면 한 장씩, 다시 보는 거면 다 펼쳐서 보여준다 */
+  const [fresh, setFresh] = useState(false);
   const [who, setWho] = useState<Who>("nuna");
 
   useEffect(() => {
@@ -36,6 +38,8 @@ export function SavedReading() {
           return setResult({ kind: "reading", reading: saved.reading });
         }
         if (saved.status === "care") {
+          forget(token); // 위험한 고민은 이 기기에도 흔적을 남기지 않는다
+          dropPending();
           setPeople({ name: "", them: "", gender: "M" });
           return setResult({ kind: "care", message: saved.message });
         }
@@ -43,6 +47,8 @@ export function SavedReading() {
           const input = pendingFor(token);
           if (!input) throw new Error("풀이를 다 쓰지 못했어요. 결제한 탭에서 다시 열어 주세요.");
           setPeople({ name: input.name, gender: input.gender, them: input.partner.name });
+          setFresh(true);
+          setWho(pendingWho());
           setTotal(chapterTitles(input).length);
           await httpApi.reading(input, token, (d) => alive && setDraft(d));
           dropPending();
@@ -80,7 +86,7 @@ export function SavedReading() {
       draft={draft}
       total={total}
       error=""
-      seen
+      seen={!fresh}
       link={result?.kind === "reading" ? { token, onErase: async () => { await httpApi.erase(token); forget(token); goHome(); } } : undefined}
       onSwitch={() => setWho(who === "nuna" ? "chingu" : "nuna")}
       onBack={goHome}

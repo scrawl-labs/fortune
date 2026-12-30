@@ -1,8 +1,8 @@
 import { createReading } from "@/lib/ai/reading";
-import { careMessage, CARE_BOTH } from "@/lib/care";
+import { careAfterPaid, careMessage, CARE_BOTH } from "@/lib/care";
 import { after } from "next/server";
 import { handle, streamLines } from "@/lib/http";
-import { readOnce } from "@/lib/orders";
+import { readOnce, refundCare } from "@/lib/orders";
 import { verify } from "@/lib/payment/token";
 import { calculateSaju } from "@/lib/saju/calculate";
 import { buildSampleReading } from "@/lib/template";
@@ -17,7 +17,10 @@ export const POST = (req: Request) =>
     const id = verify("access", body.token);
     if (!id) throw new InputError("결제가 확인되지 않았어요.");
     const input = parseInput(body.input);
-    const { response, done } = streamLines((send) => readOnce(id, input, () => make(input, send), { kind: "care", message: CARE_BOTH }));
+    const { response, done } = streamLines(async (send) => {
+      const result = await readOnce(id, input, () => make(input, send), { kind: "care", message: CARE_BOTH });
+      return result.kind === "care" ? { kind: "care", message: careAfterPaid(await refundCare(id)) } : result;
+    });
     after(() => done); // 손님이 새로고침해도 끝까지 써서 저장한다
     return response;
   });
