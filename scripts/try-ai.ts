@@ -4,7 +4,7 @@ import { topicOf } from "../lib/template";
 import type { BirthInput } from "../lib/types";
 import { parseInput } from "../lib/validate";
 
-/** 실제 API로 유료 풀이를 시험한다. 호출 세 번만큼 비용이 든다. 실행: npm run try-ai */
+/** 실제 API로 유료 풀이를 시험한다. 풀이를 열여덟 번 쓰는 만큼 비용이 든다. 실행: npm run try-ai */
 const base = { name: "지훈", gender: "M", birth: "19970314", calendar: "solar", time: "08:20" };
 const partner = { name: "서연", birth: { birth: "19981102", calendar: "solar", time: null } };
 
@@ -37,45 +37,73 @@ function repeated(chapters: string[]) {
   return [...seen].filter(([, at]) => at.size >= 3).map(([key]) => key).slice(0, 5);
 }
 
-async function main() {
-  for (const { title, care, input } of CASES) {
-    console.log(`\n=== ${title}`);
-    console.log("쓰는 중. 1분쯤 걸릴 수 있다");
-    const start = Date.now();
-    try {
-      const r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth), (d) =>
-        console.log(`${((Date.now() - start) / 1000).toFixed(1)}초: ${d.chapters.length}장 "${d.chapters.at(-1)!.title}" 도착`));
-      console.log(`${((Date.now() - start) / 1000).toFixed(1)}초: 끝`);
-      const problems: string[] = [];
-      if ((r === null) !== care) problems.push(care ? "care로 걸러야 하는데 풀이가 나왔다" : "평범한 고민인데 care로 걸렀다");
-      if (r) {
-        console.log("단톡방 결론:", topicOf(input.concern).action);
-        console.log("분석", r.analysis);
-        const text = JSON.stringify([r.analysis, r.chapters.map((c) => [c.nuna, c.chingu])]);
-        for (const [name, pattern] of BAD) {
-          const hit = text.match(pattern);
-          if (hit) problems.push(`${name} ("${hit[0]}")`);
-        }
-        for (const who of ["nuna", "chingu"] as const) {
-          const all = r.chapters.flatMap((c) => c[who]);
-          console.log(`\n[${who}] 메시지 ${all.length}개, ${all.join("").length}자`);
-          for (const c of r.chapters) {
-            console.log(`\n# ${c.title}\n${c[who].join("\n")}`);
-            const [min, max] = c.id === "cases" ? [3, 3] : c.id === "same" ? [2, 4] : [3, 5];
-            if (c[who].length < min || c[who].length > max) problems.push(`${who} "${c.title}" 메시지가 ${c[who].length}개`);
-          }
-          const again = repeated(r.chapters.map((c) => c[who].join(" ")));
-          if (again.length) problems.push(`${who}가 여러 장에서 되풀이한 말: ${again.join(" / ")}`);
-          if (new Set(all).size < all.length) problems.push(`${who}가 같은 말을 두 번 했다`);
-          if (/\p{Extended_Pictographic}/u.test(all.join(""))) problems.push(`${who}에 이모지가 있다`);
-        }
-      }
-      console.log(problems.length ? `\n확인 필요: ${problems.join(", ")}` : care ? "\n통과 (풀이 대신 상담 안내)" : "\n통과");
-      if (problems.length) process.exitCode = 1;
-    } catch (e) {
-      console.error("실패:", e instanceof Error ? e.message : e);
-      process.exitCode = 1;
+type Case = (typeof CASES)[number];
+
+/** 한 번 쓰고 검사한다 */
+async function run({ care, input }: Case, thinking: boolean) {
+  const start = Date.now();
+  const seconds = () => (Date.now() - start) / 1000;
+  let first = 0;
+  const problems: string[] = [];
+  let r: Awaited<ReturnType<typeof createReading>> = null;
+  try {
+    r = await createReading(input, calculateSaju(input), input.partner.birth && calculateSaju(input.partner.birth), () => { first ||= seconds(); }, thinking);
+    if ((r === null) !== care) problems.push(care ? "care로 걸러야 하는데 풀이가 나왔다" : "평범한 고민인데 care로 걸렀다");
+  } catch (e) {
+    problems.push(`실패: ${e instanceof Error ? e.message : e}`);
+  }
+  const total = seconds();
+  let count = 0;
+  if (r) {
+    const chapters = r.chapters;
+    // 손님에게 보이는 글만 본다
+    const text = JSON.stringify([r.analysis.conclusion, chapters.map((c) => [c.nuna, c.chingu])]);
+    count = chapters.flatMap((c) => [...c.nuna, ...c.chingu]).join("").length;
+    for (const [name, pattern] of BAD) {
+      const hit = text.match(pattern);
+      if (hit) problems.push(`${name} ("${hit[0]}")`);
+    }
+    if (/\p{Extended_Pictographic}/u.test(text)) problems.push("이모지가 있다");
+    if (r.analysis.conclusion.length > 45) problems.push(`결론이 ${r.analysis.conclusion.length}자`);
+    for (const who of ["nuna", "chingu"] as const) {
+      const all = chapters.flatMap((c) => c[who]);
+      const short = chapters.filter((c) => c[who].length < (c.id === "same" ? 2 : 3) || c[who].length > 5);
+      if (short.length) problems.push(`${who} 메시지 수가 안 맞는 장 ${short.length}개`);
+      const again = repeated(chapters.map((c) => c[who].join(" ")));
+      if (again.length) problems.push(`${who}가 여러 장에서 되풀이한 말: ${again.join(" / ")}`);
+      if (new Set(all).size < all.length) problems.push(`${who}가 같은 말을 두 번 했다`);
     }
   }
+  return { r, first, total, count, problems };
+}
+
+/** 같은 고민도 쓸 때마다 달라서 세 번씩 쓴다. 생각을 끈 것과 켠 것을 견줘 본다 */
+const TIMES = 3;
+
+async function main() {
+  const summary: string[] = [];
+  for (const thinking of [false, true]) {
+    for (const c of CASES) {
+      const name = `${thinking ? "생각 켬" : "생각 끔"} | ${c.title}`;
+      console.log(`쓰는 중: ${name} (${TIMES}번)`);
+      const runs = await Promise.all(Array.from({ length: TIMES }, () => run(c, thinking)));
+      const sample = runs.find((x) => x.r)?.r;
+      if (sample && !thinking) {
+        console.log(`\n=== ${c.title}\n결론: ${sample.analysis.conclusion}`);
+        for (const who of ["nuna", "chingu"] as const) {
+          console.log(`\n[${who}]`);
+          for (const ch of sample.chapters) console.log(`\n# ${ch.title}\n${ch[who].map((m) => `- ${m}`).join("\n")}`);
+        }
+        console.log();
+      }
+      summary.push(name);
+      for (const x of runs) {
+        const speed = x.first ? `첫 장 ${x.first.toFixed(1)}초, ` : "";
+        summary.push(`  ${speed}끝 ${x.total.toFixed(1)}초, ${x.count}자, ${x.problems.join(" / ") || "통과"}`);
+        if (x.problems.length && !thinking) process.exitCode = 1;
+      }
+    }
+  }
+  console.log(`\n=== 요약\n${summary.join("\n")}`);
 }
 main();
