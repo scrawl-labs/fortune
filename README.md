@@ -30,7 +30,7 @@ lib/
   chapters.ts             유료 풀이 목차
   template.ts             고민 유형별 무료 대화, 개발용 샘플 풀이
   ai/reading.ts           프롬프트와 Claude 호출
-  payment/                결제사 인터페이스, 목업, 열람권 서명
+  payment/                결제사 인터페이스 (결제 한 번으로 두 캐릭터 풀이를 다 본다), 목업, 열람권 서명
   care.ts                 폭력·자해 고민은 풀이 대신 상담 전화 안내
 ```
 

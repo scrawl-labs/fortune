@@ -96,8 +96,8 @@ export interface Api {
   /** 개인정보처리방침 주소. 미리보기에는 없다 */
   privacyHref?: string;
   preview(input: BirthInput): Promise<PreviewResult>;
-  checkout(who: Who): Promise<CheckoutSession>;
-  /** 결제 승인 후 풀이 열람권(token)을 돌려준다 */
+  checkout(): Promise<CheckoutSession>;
+  /** 결제 승인 후 풀이 열람권(token)을 돌려준다. 열람권 하나로 두 캐릭터의 풀이를 다 본다 */
   confirm(session: CheckoutSession): Promise<{ token: string }>;
   reading(input: BirthInput, token: string): Promise<ReadingResult>;
 }

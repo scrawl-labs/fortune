@@ -20,7 +20,7 @@ export const httpApi: Api = {
     });
     return buildPreview(input);
   },
-  checkout: (who) => post("/api/checkout", { who }),
+  checkout: () => post("/api/checkout", {}),
   confirm: (s) => post("/api/confirm", { orderId: s.orderId }),
   reading: (input, token) => post("/api/reading", { input, token }),
 };

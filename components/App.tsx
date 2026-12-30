@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Api, BirthInput, PreviewResult, Who } from "@/lib/types";
+import type { Api, BirthInput, PreviewResult, ReadingResult, Who } from "@/lib/types";
 import { chapterTitles } from "@/lib/chapters";
 import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
@@ -16,7 +16,9 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
   const [input, setInput] = useState<Partial<BirthInput>>(initial ?? {});
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [replay, setReplay] = useState(true);
-  const [paid, setPaid] = useState<{ who: Who; token: string } | null>(null);
+  /** 결제 한 번으로 받은 풀이. 두 캐릭터가 같은 풀이를 나눠 쓴다. seen은 끝까지 읽은 캐릭터 */
+  const [paid, setPaid] = useState<{ token: string; reading: ReadingResult | null; seen: Who[] } | null>(null);
+  const [who, setWho] = useState<Who>("nuna");
   const { view, push, back, isAt } = useBackStack();
 
   return (
@@ -31,6 +33,8 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
           onSubmit={async (next) => {
             const r = await api.preview(next);
             if (!isAt(LAST_STEP)) return; // 기다리는 동안 이전 단계로 돌아갔다
+            // 고민이나 생일을 바꿨으면 새 풀이라 다시 결제한다. 그대로면 산 풀이를 계속 본다
+            if (JSON.stringify(next) !== JSON.stringify(input)) setPaid(null);
             setInput(next);
             setResult(r);
             setReplay(true);
@@ -44,17 +48,35 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
           gender={input.gender!}
           chapters={chapterTitles(input as BirthInput)}
           result={result}
+          paid={paid !== null}
           replay={replay}
           onSeen={() => setReplay(false)}
           onBack={back}
-          onPaid={(who, token) => {
-            setPaid({ who, token });
+          onOpen={(next) => {
+            setWho(next);
+            push(PRIVATE);
+          }}
+          onPaid={(next, token) => {
+            setWho(next);
+            setPaid({ token, reading: null, seen: [] });
             push(PRIVATE);
           }}
         />
       )}
       {view === PRIVATE && paid && (
-        <PrivateChat key={paid.token} api={api} input={input as BirthInput} who={paid.who} token={paid.token} onBack={back} />
+        <PrivateChat
+          key={who}
+          api={api}
+          input={input as BirthInput}
+          who={who}
+          token={paid.token}
+          result={paid.reading}
+          seen={paid.seen.includes(who)}
+          onResult={(reading) => setPaid((p) => p && { ...p, reading })}
+          onSeen={() => setPaid((p) => p && { ...p, seen: [...new Set([...p.seen, who])] })}
+          onSwitch={() => setWho(who === "nuna" ? "chingu" : "nuna")}
+          onBack={back}
+        />
       )}
     </main>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Api, CheckoutSession, Gender, Who } from "@/lib/types";
-import { ctaOf } from "@/lib/persona";
+import { ctaOf, nameOf } from "@/lib/persona";
 import { Bust } from "./Face";
 
 /** 결제 목업. 토스페이먼츠를 붙일 때 pay()에서 결제창을 띄우면 된다 (lib/payment/provider.ts 참고) */
@@ -24,12 +24,12 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
     let alive = true;
-    api.checkout(who).then(
+    api.checkout().then(
       (s) => alive && setSession(s),
       (e: Error) => alive && setError(e.message),
     );
     return () => { alive = false; };
-  }, [api, who]);
+  }, [api]);
 
   async function pay() {
     if (!session) return;
@@ -52,14 +52,15 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onPaid }: {
       aria-labelledby="pay-title"
       className="m-auto max-h-[calc(100%-24px)] w-[min(380px,100%-32px)] rounded-[28px] bg-wall text-ink open:animate-rise backdrop:bg-[#0a0d1880]"
     >
-      <div className={`flex h-[112px] justify-center overflow-hidden ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}>
-        <Bust who={who} className="mt-2 h-[132px]" />
+      <div className="flex h-[112px] justify-center gap-3 overflow-hidden bg-sun">
+        <Bust who="nuna" className="mt-2 h-[132px]" />
+        <Bust who="chingu" className="mt-2 h-[132px]" />
       </div>
       <div className="px-6 pt-5 pb-3">
         <h2 id="pay-title" className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{ctaOf(who, gender)}</h2>
-        <p className="mt-1.5 text-[15px] text-soft">사주로 보는 1:1 풀이 {chapters.length}장이에요.</p>
+        <p className="mt-1.5 text-[15px] text-soft">사주로 보는 1:1 풀이 {chapters.length}장이에요. 한 번 결제하면 {nameOf("nuna", gender)}와 {nameOf("chingu", gender)} 얘기를 둘 다 들을 수 있어요.</p>
         <ul className="mt-3 flex flex-wrap gap-1.5">
-          {chapters.map((c) => <li key={c} className={`rounded-full px-3 py-1 text-[14px] font-medium ${who === "nuna" ? "bg-nuna" : "bg-chingu"}`}>{c}</li>)}
+          {chapters.map((c) => <li key={c} className="rounded-full bg-paper px-3 py-1 text-[14px] font-medium">{c}</li>)}
         </ul>
         <p className="mt-4 flex items-baseline justify-between border-t border-dashed border-edge pt-4">
           <span>{session?.orderName ?? "주문 준비 중"}</span>

@@ -7,9 +7,9 @@ import type { Api } from "@/lib/types";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const api: Api = {
   preview: async (input) => buildPreview(input),
-  checkout: async (who) => ({
+  checkout: async () => ({
     orderId: "preview",
-    orderName: who === "chingu" ? "1:1 팩폭 상담" : "1:1 내 편 상담",
+    orderName: "1:1 사주 풀이",
     amount: 3900,
     provider: "mock",
   }),

@@ -1,31 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { Api, BirthInput, ChatMessage, Gender, ReadingResult, Who } from "@/lib/types";
 import { nameOf, taglineOf } from "@/lib/persona";
 import { Bust } from "./Face";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 
-export function PrivateChat({ api, input, who, token, onBack }: {
+export function PrivateChat({ api, input, who, token, result, seen, onResult, onSeen, onSwitch, onBack }: {
   api: Api;
   input: BirthInput;
   who: Who;
   token: string;
+  /** 이미 받아 둔 풀이. 캐릭터를 바꿔도 다시 부르지 않는다 */
+  result: ReadingResult | null;
+  /** 끝까지 읽은 적이 있으면 처음부터 다 펼쳐 둔다 */
+  seen: boolean;
+  onResult: (r: ReadingResult) => void;
+  onSeen: () => void;
+  /** 다른 캐릭터의 풀이로 넘어간다 */
+  onSwitch: () => void;
   onBack: () => void;
 }) {
-  const [result, setResult] = useState<ReadingResult | null>(null);
   const [error, setError] = useState("");
-
-  const load = useCallback(() => {
+  const [attempt, setAttempt] = useState(0);
+  const needed = result === null;
+  const receive = useEffectEvent(onResult);
+  useEffect(() => {
+    if (!needed) return;
+    let alive = true;
     setError("");
-    api.reading(input, token).then(setResult, (e: Error) => setError(e.message));
-  }, [api, input, token]);
-  useEffect(load, [load]);
+    api.reading(input, token).then((r) => alive && receive(r), (e: Error) => alive && setError(e.message));
+    return () => { alive = false; };
+  }, [api, input, token, needed, attempt]);
 
   const chapters = result?.kind === "reading" ? result.reading.chapters : [];
   /** 여기까지 열었다. 한 장씩 읽게 한다 */
-  const [open, setOpen] = useState(1);
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(seen ? Infinity : 1);
+  const [all, setAll] = useState(seen);
   const messages = useMemo<ChatMessage[]>(() => {
     if (!result) return [];
     if (result.kind === "care") return [{ from: who, text: result.message }];
@@ -36,8 +47,14 @@ export function PrivateChat({ api, input, who, token, onBack }: {
       ...c[who].map((text) => ({ from: who, text })),
     ]);
   }, [result, who, open, input]);
-  const { visible, typing, done, skip, skipAll } = useReveal(messages);
+  const { visible, typing, done, skip, skipAll } = useReveal(messages, !seen);
   const next = chapters[open];
+  const finished = result !== null && done && !next;
+  const other: Who = who === "nuna" ? "chingu" : "nuna";
+  const finish = useEffectEvent(onSeen);
+  useEffect(() => {
+    if (finished) finish();
+  }, [finished]);
   const waiting = !result && !error;
 
   return (
@@ -48,7 +65,7 @@ export function PrivateChat({ api, input, who, token, onBack }: {
         {error && (
           <div role="alert" className="mt-4 text-center">
             <p>{error} 결제는 그대로 남아 있어요.</p>
-            <button onClick={load} className="btn mt-4">다시 불러오기</button>
+            <button onClick={() => setAttempt(attempt + 1)} className="btn mt-4">다시 불러오기</button>
           </div>
         )}
         {next && done && (
@@ -60,13 +77,16 @@ export function PrivateChat({ api, input, who, token, onBack }: {
             </p>
           </div>
         )}
-        {result && done && !next && (
+        {finished && (
           <div className="mt-9 animate-rise text-center">
             {result.kind === "reading" && <Verdict text={result.reading.analysis.conclusion} gender={input.gender} />}
             {result.kind === "reading" && result.reading.source === "sample" && (
               <p className="mb-3 text-[13px] text-soft">AI를 연결하기 전이라 템플릿으로 만든 샘플 풀이예요.</p>
             )}
-            <button onClick={onBack} className="btn w-full">단톡방으로 돌아가기</button>
+            {result.kind === "reading" && (
+              <button onClick={onSwitch} className="btn mb-2 w-full">{nameOf(other, input.gender)} 얘기도 듣기</button>
+            )}
+            <button onClick={onBack} className="btn-line w-full">단톡방으로 돌아가기</button>
           </div>
         )}
       </ChatLog>
