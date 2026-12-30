@@ -2,9 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * 주문서와 열람권을 서명해서 주고받는다. 결제하지 않은 사람이 AI 라우트를 부르지 못하게 막는다.
- * DB가 생기면 주문 테이블로 바꾸고, 열람권을 한 번만 쓰도록 기록한다.
+ * 주문과 풀이는 lib/orders.ts가 DB에 남긴다. 열람권은 개인 링크에도 쓰이므로 가진 사람은 누구나 그 풀이를 본다.
  */
-function secret() {
+export function secret() {
   const s = process.env.PAYMENT_SECRET;
   if (s) return s;
   if (process.env.NODE_ENV === "production") throw new Error("PAYMENT_SECRET이 필요합니다.");

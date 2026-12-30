@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { Api, BirthInput, PreviewResult, ReadingResult, Who } from "@/lib/types";
 import { chapterTitles } from "@/lib/chapters";
 import { BirthForm, LAST_STEP } from "./BirthForm";
 import { GroupChat } from "./GroupChat";
 import { PrivateChat } from "./PrivateChat";
+import { dropPending, forget, holdPending, listPurchases, remember, type Purchase } from "./purchases";
 import { useBackStack } from "./useBackStack";
 
 /** 화면 번호. 0부터 LAST_STEP까지는 입력 단계 */
@@ -19,7 +20,30 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
   /** 결제 한 번으로 받은 풀이. 두 캐릭터가 같은 풀이를 나눠 쓴다. seen은 끝까지 읽은 캐릭터 */
   const [paid, setPaid] = useState<{ token: string; reading: ReadingResult | null; seen: Who[] } | null>(null);
   const [who, setWho] = useState<Who>("nuna");
+  const [past, setPast] = useState<Purchase[]>([]);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const { view, push, back, isAt } = useBackStack();
+
+  useEffect(() => {
+    if (api.saves) setPast(listPurchases());
+  }, [api, view]);
+
+  // 결제하면 바로 풀이를 부른다. 단톡방으로 돌아가 있어도 계속 받는다
+  const waitingFor = paid && !paid.reading ? paid.token : null;
+  const load = useEffectEvent((token: string) => api.reading(input as BirthInput, token));
+  const receive = useEffectEvent((token: string, reading: ReadingResult) => {
+    dropPending();
+    if (reading.kind === "care") forget(token); // 위험한 고민은 이 기기에도 흔적을 남기지 않는다
+    setPaid((p) => (p?.token === token ? { ...p, reading } : p));
+  });
+  useEffect(() => {
+    if (!waitingFor) return;
+    let alive = true;
+    setError("");
+    load(waitingFor).then((r) => alive && receive(waitingFor, r), (e: Error) => alive && setError(e.message));
+    return () => { alive = false; };
+  }, [waitingFor, attempt]);
 
   return (
     <main className="stage">
@@ -27,6 +51,7 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
         <BirthForm
           initial={input}
           privacyHref={api.privacyHref}
+          past={past}
           step={view}
           onNext={() => push(view + 1)}
           onBack={back}
@@ -58,6 +83,11 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
           }}
           onPaid={(next, token) => {
             setWho(next);
+            if (api.saves) {
+              const bought = input as BirthInput;
+              remember(token, `${bought.name}, ${bought.partner.name}`);
+              holdPending(token, bought);
+            }
             setPaid({ token, reading: null, seen: [] });
             push(PRIVATE);
           }}
@@ -66,13 +96,13 @@ export function App({ api, initial }: { api: Api; initial?: Partial<BirthInput> 
       {view === PRIVATE && paid && (
         <PrivateChat
           key={who}
-          api={api}
-          input={input as BirthInput}
+          people={{ name: input.name!, gender: input.gender!, them: input.partner!.name }}
           who={who}
-          token={paid.token}
           result={paid.reading}
           seen={paid.seen.includes(who)}
-          onResult={(reading) => setPaid((p) => p && { ...p, reading })}
+          error={error}
+          link={api.saves ? { token: paid.token } : undefined}
+          onRetry={() => setAttempt(attempt + 1)}
           onSeen={() => setPaid((p) => p && { ...p, seen: [...new Set([...p.seen, who])] })}
           onSwitch={() => setWho(who === "nuna" ? "chingu" : "nuna")}
           onBack={back}

@@ -5,6 +5,7 @@ import type { Birth, BirthInput, Calendar, Gender, Who } from "@/lib/types";
 import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
 import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
+import type { Purchase } from "./purchases";
 import { Scene } from "./Scene";
 
 const STEPS = ["고민", "나", "상대"];
@@ -20,9 +21,11 @@ const draftOf = (b?: Partial<Birth> | null): Draft => ({
 });
 const birthOf = (d: Draft) => ({ birth: d.birth, calendar: d.calendar, time: d.unknown ? null : d.time });
 
-export function BirthForm({ initial, privacyHref, step, onNext, onBack, onSubmit }: {
+export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, onSubmit }: {
   initial: Partial<BirthInput>;
   privacyHref?: string;
+  /** 이 브라우저에서 산 풀이 */
+  past: Purchase[];
   step: number;
   onNext: () => void;
   onBack: () => void;
@@ -107,6 +110,21 @@ export function BirthForm({ initial, privacyHref, step, onNext, onBack, onSubmit
             placeholder="썸 타는 사람이 답장이 점점 느려져"
             className="field h-auto min-h-[108px] flex-1 resize-none py-[15px] leading-relaxed"
           />
+          {past.length > 0 && (
+            <details className="mt-3 rounded-2xl bg-nuna px-4">
+              <summary className="flex h-12 cursor-pointer items-center font-semibold">전에 본 풀이 {past.length}개</summary>
+              <ul className="pb-2">
+                {past.map((p) => (
+                  <li key={p.token} className="border-t border-ink/10">
+                    <a href={`/r#${p.token}`} className="flex min-h-12 items-center justify-between gap-3">
+                      <span className="truncate font-medium">{p.names}</span>
+                      <span className="shrink-0 text-[14px] text-ink/70">{new Date(p.at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </>
       )}
 

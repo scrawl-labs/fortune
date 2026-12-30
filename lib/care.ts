@@ -11,6 +11,8 @@ export const CARE_SELF_HARM =
 export const CARE_VIOLENCE =
   "이건 네 잘못도, 사주 탓도 아니야. 풀이는 여기서 멈출게. 1366(여성긴급전화)에서 24시간 상담받을 수 있고, 지금 위험하면 바로 112에 전화해 줘.";
 
+export const CARE_BOTH = `${CARE_VIOLENCE} 죽고 싶을 만큼 힘들면 109에 전화해 줘.`;
+
 export function careMessage(concern: string): string | null {
   if (SELF_HARM.test(concern)) return CARE_SELF_HARM;
   if (VIOLENCE.test(concern)) return CARE_VIOLENCE;

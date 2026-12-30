@@ -1,38 +1,29 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import type { Api, BirthInput, ChatMessage, Gender, ReadingResult, Who } from "@/lib/types";
+import type { ChatMessage, Gender, People, ReadingResult, Who } from "@/lib/types";
 import { nameOf, taglineOf } from "@/lib/persona";
 import { Bust } from "./Face";
+import { LinkBox, type ReadingLink } from "./LinkBox";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 
-export function PrivateChat({ api, input, who, token, result, seen, onResult, onSeen, onSwitch, onBack }: {
-  api: Api;
-  input: BirthInput;
+export function PrivateChat({ people, who, result, error, seen, link, backLabel = "단톡방으로 돌아가기", onRetry, onSeen, onSwitch, onBack }: {
+  people: People;
   who: Who;
-  token: string;
-  /** 이미 받아 둔 풀이. 캐릭터를 바꿔도 다시 부르지 않는다 */
+  /** null이면 아직 쓰는 중 */
   result: ReadingResult | null;
+  error: string;
   /** 끝까지 읽은 적이 있으면 처음부터 다 펼쳐 둔다 */
   seen: boolean;
-  onResult: (r: ReadingResult) => void;
-  onSeen: () => void;
+  /** 서버에 저장된 풀이면 링크를 보여준다 */
+  link?: ReadingLink;
+  backLabel?: string;
+  onRetry?: () => void;
+  onSeen?: () => void;
   /** 다른 캐릭터의 풀이로 넘어간다 */
   onSwitch: () => void;
   onBack: () => void;
 }) {
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const needed = result === null;
-  const receive = useEffectEvent(onResult);
-  useEffect(() => {
-    if (!needed) return;
-    let alive = true;
-    setError("");
-    api.reading(input, token).then((r) => alive && receive(r), (e: Error) => alive && setError(e.message));
-    return () => { alive = false; };
-  }, [api, input, token, needed, attempt]);
-
   const chapters = result?.kind === "reading" ? result.reading.chapters : [];
   /** 여기까지 열었다. 한 장씩 읽게 한다 */
   const [open, setOpen] = useState(seen ? Infinity : 1);
@@ -43,15 +34,15 @@ export function PrivateChat({ api, input, who, token, result, seen, onResult, on
     const { chapters, compare } = result.reading;
     return chapters.slice(0, open).flatMap((c): ChatMessage[] => [
       { from: who, chapter: c.title },
-      ...(c.id === "same" && compare ? [{ from: who, compare, names: [input.name, input.partner.name] } as ChatMessage] : []),
+      ...(c.id === "same" && compare ? [{ from: who, compare, names: [people.name, people.them] } as ChatMessage] : []),
       ...c[who].map((text) => ({ from: who, text })),
     ]);
-  }, [result, who, open, input]);
+  }, [result, who, open, people]);
   const { visible, typing, done, skip, skipAll } = useReveal(messages, !seen);
   const next = chapters[open];
   const finished = result !== null && done && !next;
   const other: Who = who === "nuna" ? "chingu" : "nuna";
-  const finish = useEffectEvent(onSeen);
+  const finish = useEffectEvent(() => onSeen?.());
   useEffect(() => {
     if (finished) finish();
   }, [finished]);
@@ -59,13 +50,13 @@ export function PrivateChat({ api, input, who, token, result, seen, onResult, on
 
   return (
     <section className="flex h-full flex-col">
-      <ChatHeader title={nameOf(who, input.gender)} sub={taglineOf(who)} faces={[who]} onBack={onBack} />
-      <ChatLog messages={visible} typing={waiting ? who : typing} gender={input.gender} follow={!all} onSkip={done ? undefined : skip}>
+      <ChatHeader title={nameOf(who, people.gender)} sub={taglineOf(who)} faces={[who]} onBack={onBack} />
+      <ChatLog messages={visible} typing={waiting ? who : typing} gender={people.gender} follow={!all} onSkip={done ? undefined : skip}>
         {waiting && <Waiting />}
         {error && (
           <div role="alert" className="mt-4 text-center">
             <p>{error} 결제는 그대로 남아 있어요.</p>
-            <button onClick={() => setAttempt(attempt + 1)} className="btn mt-4">다시 불러오기</button>
+            <button onClick={onRetry} className="btn mt-4">다시 불러오기</button>
           </div>
         )}
         {next && done && (
@@ -79,14 +70,15 @@ export function PrivateChat({ api, input, who, token, result, seen, onResult, on
         )}
         {finished && (
           <div className="mt-9 animate-rise text-center">
-            {result.kind === "reading" && <Verdict text={result.reading.analysis.conclusion} gender={input.gender} />}
+            {result.kind === "reading" && <Verdict text={result.reading.analysis.conclusion} gender={people.gender} />}
             {result.kind === "reading" && result.reading.source === "sample" && (
               <p className="mb-3 text-[13px] text-soft">AI를 연결하기 전이라 템플릿으로 만든 샘플 풀이예요.</p>
             )}
             {result.kind === "reading" && (
-              <button onClick={onSwitch} className="btn mb-2 w-full">{nameOf(other, input.gender)} 얘기도 듣기</button>
+              <button onClick={onSwitch} className="btn mb-2 w-full">{nameOf(other, people.gender)} 얘기도 듣기</button>
             )}
-            <button onClick={onBack} className="btn-line w-full">단톡방으로 돌아가기</button>
+            <button onClick={onBack} className="btn-line w-full">{backLabel}</button>
+            {result.kind === "reading" && link && <LinkBox {...link} />}
           </div>
         )}
       </ChatLog>

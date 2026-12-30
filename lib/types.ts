@@ -78,6 +78,13 @@ export interface Reading {
   source: "ai" | "sample";
 }
 
+/** 저장된 풀이를 다시 그릴 때 필요한 이름과 호칭 */
+export interface People {
+  name: string;
+  gender: Gender;
+  them: string;
+}
+
 export type PreviewResult =
   | { kind: "chat"; messages: ChatMessage[] }
   | { kind: "care"; message: string };
@@ -93,6 +100,8 @@ export interface CheckoutSession {
 
 /** 화면이 쓰는 API. Next 앱은 HTTP로, 미리보기는 브라우저 안에서 구현한다 */
 export interface Api {
+  /** 풀이를 서버에 저장하고 개인 링크로 다시 볼 수 있는지. 미리보기에는 없다 */
+  saves?: boolean;
   /** 개인정보처리방침 주소. 미리보기에는 없다 */
   privacyHref?: string;
   preview(input: BirthInput): Promise<PreviewResult>;
