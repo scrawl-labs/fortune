@@ -27,7 +27,7 @@ async function main() {
       if (r) {
         console.log("단톡방 결론:", topicOf(input.concern).action);
         console.log("분석", r.analysis);
-        if (/모름|정보 없음|사주(는|를)? 모르/.test(JSON.stringify(r))) problems.push("사주를 모른다는 말이 나왔다");
+        if (/(사주|궁합)[^.]{0,8}(없|모르|모름)/.test(JSON.stringify(r))) problems.push("사주를 모른다는 말이 나왔다");
         for (const who of ["nuna", "chingu"] as const) {
           console.log(`\n[${who}]\n${r[who].join("\n")}`);
           if (r[who].length < 6 || r[who].length > 8) problems.push(`${who} 메시지가 ${r[who].length}개 (6~8개여야 함)`);

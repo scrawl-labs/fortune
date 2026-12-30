@@ -22,6 +22,6 @@ export function matchOf(me: Saju, partner: Saju): string {
     case 1: return "네 기운이 상대를 살려 주는 사이라 네가 더 챙기게 돼. 대신 네가 먼저 지치기 쉬워";
     case 2: return "네가 끌고 가기 쉬운 사이야. 대신 상대는 눌린다고 느낄 수 있어";
     case 3: return "상대 말에 네가 쉽게 흔들리는 사이야. 대신 그만큼 자극도 되고";
-    default: return "상대가 너를 받쳐 주는 사이야. 대신 받는 걸 당연하게 여기기 쉬워";
+    default: return "상대가 너를 받쳐 주는 사이야. 대신 네가 받는 걸 당연하게 여기기 쉬워";
   }
 }

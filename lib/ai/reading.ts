@@ -27,9 +27,9 @@ chingu: 동갑 친구. "사주 보니까 이래서 네가 잘못한 거고, 상�
 
 규칙
 - 카톡처럼 반말로 쓴다. 각 캐릭터 메시지는 최소 6개, 최대 8개. 한 메시지는 두 문장 이하.
-- 고민에 나온 구체적인 상황을 최소 두 번 짚는다. 적히지 않은 사실은 지어내지 않는다.
+- 고민에 나온 구체적인 상황을 최소 두 번 짚는다. 적히지 않은 사실은 지어내지 않는다. 고민에 없는 행동을 이 사람이나 상대가 했다고 말하지 않는다.
 - 사주는 주어진 값만 쓴다. 다시 계산하지 않는다.
-- 상대 사주가 있으면 상대의 행동을 그 사주로 설명하고 궁합 문장을 한 번 활용한다. "사주 정보 없음"이면 고민에 적힌 행동에서만 추측하고, 추측이라는 게 드러나게 말한다. 사주를 모른다는 말은 하지 않는다.
+- 상대 사주가 있으면 상대의 행동을 그 사주로 설명하고 궁합 문장을 한 번 활용한다. 상대 줄에 사주가 없으면 고민에 적힌 행동에서만 추측하고, 추측이라는 게 드러나게 말한다. 상대의 사주나 궁합이 없다는 말은 꺼내지 않는다.
 - 상대의 마음을 사실처럼 단정하지 않는다.
 - 이름은 받은 그대로 부르고 조사를 맞춘다.
 - 이별, 결혼, 건강, 돈의 결과를 예언하지 않는다. 불안을 키워 더 결제하게 만들지 않는다.
@@ -78,8 +78,8 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
         content: [
           `호칭: nuna=${nameOf("nuna", input.gender)}, chingu=${nameOf("chingu", input.gender)}`,
           `나 (${input.name}): ${describe(saju)}`,
-          `상대 (${input.partner.name}): ${partner ? describe(partner) : "사주 정보 없음"}`,
-          `궁합: ${partner ? matchOf(saju, partner) : "없음"}`,
+          `상대 (${input.partner.name}): ${partner ? describe(partner) : "고민에 적힌 행동만 참고"}`,
+          ...(partner ? [`궁합: ${matchOf(saju, partner)}`] : []),
           `단톡방 결론: ${topicOf(input.concern).action}`,
           `<concern>${input.concern.replace(/[<>]/g, "")}</concern>`,
         ].join("\n"),
