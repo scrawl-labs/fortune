@@ -3,15 +3,15 @@ import type { Element, Saju } from "@/lib/types";
 /** 오행 색. 글자색은 모두 배경과 4.5:1 이상 */
 const COLOR: Record<Element, string> = {
   목: "bg-[#2f6b45] text-white",
-  화: "bg-[#c92f1c] text-white",
-  토: "bg-[#f0bd4f] text-[#2b141c]",
-  금: "bg-[#e9e5e2] text-[#2b141c]",
+  화: "bg-[#c0322b] text-white",
+  토: "bg-[#f0bd4f] text-[#1c1f25]",
+  금: "bg-[#e9e5e2] text-[#1c1f25]",
   수: "bg-[#25364f] text-white",
 };
 
 export function SajuCard({ saju, title }: { saju: Saju; title: string }) {
   return (
-    <div className="w-[260px] max-w-full rounded-2xl rounded-tl-sm bg-paper p-3 text-ink">
+    <div className="w-[260px] max-w-full rounded-[20px] rounded-bl-md bg-paper p-4 text-ink">
       <p className="mb-2 font-bold">{title}</p>
       <div className="grid grid-cols-4 gap-1.5 text-center">
         {saju.pillars.map((p) => (

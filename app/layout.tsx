@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <head>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Diphylleia&display=swap" />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"

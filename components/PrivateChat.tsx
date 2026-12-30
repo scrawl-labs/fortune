@@ -36,7 +36,7 @@ export function PrivateChat({ api, input, who, token, onBack }: {
         {error && (
           <div role="alert" className="mt-4 text-center">
             <p>{error} 결제는 그대로 남아 있어요.</p>
-            <button onClick={load} className="mt-3 h-11 rounded-xl bg-mine px-5 font-bold text-white">다시 불러오기</button>
+            <button onClick={load} className="btn mt-4">다시 불러오기</button>
           </div>
         )}
         {result && done && (
@@ -44,7 +44,7 @@ export function PrivateChat({ api, input, who, token, onBack }: {
             {result.kind === "reading" && result.reading.source === "sample" && (
               <p className="mb-3 text-sm text-soft">AI를 연결하기 전이라 템플릿으로 만든 샘플 풀이예요.</p>
             )}
-            <button onClick={onBack} className="h-12 w-full rounded-2xl bg-ink font-bold text-wall">단톡방으로 돌아가기</button>
+            <button onClick={onBack} className="btn w-full">단톡방으로 돌아가기</button>
           </div>
         )}
       </ChatLog>

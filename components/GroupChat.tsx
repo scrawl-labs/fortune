@@ -29,17 +29,17 @@ export function GroupChat({ api, gender, result, replay, onBack, onPaid }: {
         {/* 도움이 필요한 고민에는 결제를 권하지 않는다 */}
         {done && result.kind === "chat" && (
           <div className="mt-6 animate-pop border-t border-line pt-5">
-            <p className="font-display text-2xl leading-tight">누구랑 더 얘기할래?</p>
+            <p className="text-[22px] font-bold leading-tight tracking-[-0.02em]">누구랑 더 얘기할래?</p>
             <div className="mt-3 grid gap-2.5">
               {(["nuna", "chingu"] as const).map((who) => (
                 <button
                   key={who}
                   onClick={() => setBuying(who)}
-                  className={`flex items-center gap-3 rounded-2xl p-3 text-left ${who === "nuna" ? "bg-paper text-ink" : "bg-chingu text-on-chingu"}`}
+                  className={`flex items-center gap-3.5 rounded-[20px] p-4 text-left ${who === "nuna" ? "bg-paper text-ink" : "bg-chingu text-on-chingu"}`}
                 >
-                  <Face who={who} className="size-14 shrink-0 rounded-2xl" />
+                  <Face who={who} className="size-14 shrink-0 rounded-full" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-bold">{ctaOf(who, gender)}</span>
+                    <span className="block text-[17px] font-semibold">{ctaOf(who, gender)}</span>
                     <span className="text-sm">{taglineOf(who)}</span>
                   </span>
                 </button>

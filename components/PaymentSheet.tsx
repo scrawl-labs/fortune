@@ -45,20 +45,20 @@ export function PaymentSheet({ api, who, gender, onClose, onPaid }: {
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       aria-labelledby="pay-title"
-      className="mx-auto mt-auto mb-0 w-full max-w-[520px] rounded-t-3xl bg-paper text-ink backdrop:bg-black/50"
+      className="m-auto w-[min(400px,100%-40px)] rounded-[20px] bg-wall text-ink backdrop:bg-[#0a0d1880]"
     >
-      <div className="px-5 pt-6 pb-7">
-        <h2 id="pay-title" className="font-display text-2xl leading-tight">{ctaOf(who, gender)}</h2>
+      <div className="px-6 pt-7 pb-5">
+        <h2 id="pay-title" className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{ctaOf(who, gender)}</h2>
         <p className="mt-2 text-soft">적어 준 고민을 하나하나 짚어 주는 1:1 풀이예요.</p>
         <p className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
           <span>{session?.orderName ?? "주문 준비 중"}</span>
           <strong className="text-2xl tabular-nums">{session ? `${session.amount.toLocaleString("ko-KR")}원` : ""}</strong>
         </p>
-        {error && <p role="alert" className="mt-3 font-semibold">{error}</p>}
-        <button onClick={pay} disabled={!session || busy} className="mt-5 h-14 w-full rounded-2xl bg-mine text-lg font-bold text-white disabled:opacity-60">
+        {error && <p role="alert" className="mt-3 text-sm text-red">{error}</p>}
+        <button onClick={pay} disabled={!session || busy} className="btn mt-6 w-full">
           {busy ? "확인 중" : "테스트로 결제하기"}
         </button>
-        <button onClick={() => dialog.current?.close()} className="mt-1 h-12 w-full text-soft">다음에 할게</button>
+        <button onClick={() => dialog.current?.close()} className="mt-1 h-12 w-full text-[15px] font-semibold text-soft">다음에 할게</button>
         {session?.provider !== "toss" && <p className="mt-1 text-center text-sm text-soft">목업이라 돈은 빠져나가지 않아요.</p>}
       </div>
     </dialog>

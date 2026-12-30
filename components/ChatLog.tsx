@@ -34,18 +34,18 @@ export function useReveal(messages: ChatMessage[], replay = true) {
 
 export function ChatHeader({ title, sub, faces, onBack }: { title: string; sub: string; faces: Who[]; onBack: () => void }) {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2">
+    <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
       <button onClick={onBack} aria-label="뒤로" className="grid size-11 place-items-center rounded-full">
         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </button>
       <div className="min-w-0 flex-1">
-        <h1 className="font-display text-xl leading-tight">{title}</h1>
+        <h1 className="text-xl font-bold leading-tight tracking-[-0.02em]">{title}</h1>
         <p className="text-sm text-soft">{sub}</p>
       </div>
       <div className="flex -space-x-2">
-        {faces.map((w) => <Face key={w} who={w} className="size-10 rounded-2xl ring-2 ring-wall" />)}
+        {faces.map((w) => <Face key={w} who={w} className="size-10 rounded-full ring-2 ring-wall" />)}
       </div>
     </header>
   );
@@ -94,7 +94,7 @@ function Row({ from, first, gender, children }: { from: ChatMessage["from"]; fir
   if (from === "me") return <div className="mt-3 flex animate-pop justify-end pl-12">{children}</div>;
   return (
     <div className={`flex animate-pop gap-2.5 pr-6 ${first ? "mt-4" : "mt-1.5"}`}>
-      {first ? <Face who={from} className="size-11 shrink-0 rounded-2xl" /> : <span className="w-11 shrink-0" />}
+      {first ? <Face who={from} className="size-11 shrink-0 rounded-full" /> : <span className="w-11 shrink-0" />}
       <div className="min-w-0">
         {first && <p className="mb-1 text-sm font-semibold text-soft">{nameOf(from, gender)}</p>}
         {children}
@@ -104,11 +104,11 @@ function Row({ from, first, gender, children }: { from: ChatMessage["from"]; fir
 }
 
 const BUBBLE: Record<ChatMessage["from"], string> = {
-  me: "bg-mine text-white rounded-tr-sm",
-  nuna: "bg-paper text-ink rounded-tl-sm",
-  chingu: "bg-chingu text-on-chingu rounded-tl-sm",
+  me: "bg-mine text-white rounded-br-md",
+  nuna: "bg-paper text-ink rounded-bl-md",
+  chingu: "bg-chingu text-on-chingu rounded-bl-md",
 };
 
 function Bubble({ from, children }: { from: ChatMessage["from"]; children: React.ReactNode }) {
-  return <div className={`w-fit whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-base leading-relaxed ${BUBBLE[from]}`}>{children}</div>;
+  return <div className={`w-fit whitespace-pre-line rounded-[22px] px-[18px] py-3 text-base leading-[1.55] font-medium ${BUBBLE[from]}`}>{children}</div>;
 }
