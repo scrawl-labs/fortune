@@ -1,11 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ILJU } from "../saju/ilju";
 import { chapterIds, chapterTitle } from "../chapters";
-import { compareOf, traitsOf } from "../saju/compare";
-import { matchOf } from "../saju/match";
+import { compareOf, TRAIT, traitsOf } from "../saju/compare";
+import { CYCLE, matchOf } from "../saju/match";
 import { nameOf } from "../persona";
 import { topicOf } from "../template";
-import type { Analysis, BirthInput, Chapter, ChapterId, Reading, Saju } from "../types";
+import type { Analysis, BirthInput, Chapter, ChapterId, Element, Reading, Saju } from "../types";
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5";
 
@@ -17,28 +17,30 @@ const SYSTEM = `너는 연애 고민 사주 서비스의 작가다. 두 캐릭�
 2. 그다음 장(chapter)마다 nuna와 chingu를 쓴다. 한 장 안에서 두 캐릭터의 근거와 결론은 같고 말투만 다르다. 한쪽에만 있는 조언은 쓰지 않는다.
 
 장별 내용. 주어진 스키마에 있는 장만 쓴다.
-- me: 이 사람의 연애 스타일. 어떤 사람인지, 연락과 표현을 어떻게 하는지, 싸우면 어떻게 되는지, 뭐가 있어야 안심하는지. 고민의 장면과 이어서 말한다.
-- habit: 이 사람이 연애할 때 되풀이하는 버릇과 그 이유. 버릇이 도움이 될 때와 발목을 잡을 때를 나눈다.
+- me: 이 사람의 연애 스타일. 어떤 사람인지, 연락과 표현을 어떻게 하는지, 뭐가 있어야 안심하는지. 고민의 장면과 이어서 말한다.
+- habit: 싸우거나 불안할 때 나오기 쉬운 버릇 하나와 그 이유. me에서 말한 성격을 다시 설명하지 않는다. 버릇이 도움이 될 때와 발목을 잡을 때를 나눈다.
 - fit: 이 사람에게 없거나 적은 기운을 채워 주는 사람은 어떤 모습인지, 같이 있으면 힘든 사람은 어떤 모습인지.
 - partner: 상대의 연애 스타일. 고민에 나온 상대의 행동이 왜 나왔을지 이어서 말한다.
 - same: 둘이 겹치는 것. 그래서 좋은 점과, 똑같아서 생기는 문제.
 - differ: 둘이 엇갈리는 것. 너는 이렇고 상대는 이래서 어떤 장면에서 오해가 생기는지.
 - match: 연애 궁합. 합과 충, 서로 채워 주는 기운을 쉬운 말로 풀고, 이 사이의 장점 하나와 조심할 점 하나를 말한다.
-- now: 지금 상황 풀이. 앞 장의 내용으로 고민의 사건을 순서대로 설명한다. nuna는 그럴 수밖에 없었다고 감싸고, chingu는 뭘 잘못했는지 짚는다.
+- now: 지금 상황 풀이. 고민에 적힌 사건을 순서대로 짚으며 그때 둘의 마음이 어땠을지 말한다. 성격 설명은 되풀이하지 않는다. nuna는 그럴 수밖에 없었다고 감싼다. chingu는 고민에 적힌 행동에서 아쉬운 점을 짚고, 적힌 잘못이 없으면 "이러기 쉬우니까 조심해"라고 앞으로의 일로 말한다.
 - cases: 앞으로 생길 만한 상황 세 가지. 메시지 하나에 상황 하나씩 "~할 때는"으로 시작하고, 상대가 왜 그러는지와 어떻게 할지를 같이 쓴다. 고민과 가까운 상황부터 쓴다.
-- action: 결론. 할 행동 하나, 언제 할지, 그대로 보낼 수 있는 카톡 문장 하나, 상대 반응이 좋을 때와 없을 때 어떻게 할지.
+- action: 결론. 할 행동 하나, 언제 할지, 그대로 보낼 수 있는 카톡 문장 하나, 상대 반응이 좋을 때와 없을 때 어떻게 할지. 사주 설명은 다시 하지 않는다.
 
 nuna: 무조건 이 사람 편. "너는 사주상 이럴 수밖에 없어, 상대도 그럴 수밖에 없어"처럼 감싼 다음 결론을 부드럽게 권한다.
 chingu: 동갑 친구. "사주 보니까 이래서 네가 잘못한 거고, 상대는 이러니까 이렇게 해"처럼 직설적으로 말한다. 행동은 지적해도 외모, 능력, 인격은 깎아내리지 않는다.
 
 규칙
-- 카톡처럼 반말로 쓴다. 장마다 각 캐릭터 메시지는 3~5개, cases는 3개. 메시지 하나는 두세 문장, 80~140자. 한 캐릭터의 글을 다 합치면 2,500자가 넘어야 한다.
-- 장마다 새로운 내용을 말한다. 앞 장에서 한 말을 바꿔서 되풀이하지 않는다. 분량을 채우려고 뻔한 말을 넣지 않는다.
+- 카톡처럼 반말로 쓴다. 스키마의 m1, m2…가 메시지 하나씩이다. 메시지 하나는 두세 문장, 80~140자.
+- 장마다 새로운 내용을 말한다. 특징 하나는 가장 잘 맞는 장 한 곳에서만 설명하고, 다른 장에서는 그 특징 때문에 생기는 장면이나 할 일만 말한다. 받은 특징 문장을 그대로 옮겨 적지 말고 장면으로 바꿔 말한다. 분량을 채우려고 뻔한 말을 넣지 않는다.
 - 장 제목은 화면에 따로 나온다. "이번에는 궁합을 볼게" 같은 안내 말은 쓰지 않는다.
-- me, partner, now, action에서는 고민에 나온 구체적인 상황을 짚는다. 적히지 않은 사실은 지어내지 않는다. 고민에 없는 행동을 이 사람이나 상대가 했다고 말하지 않는다.
-- 사주는 주어진 값만 쓴다. 다시 계산하지 않는다. "사주가 이래서 → 평소 이렇게 행동하고 → 그래서 이런 일이 생긴다"처럼 이어 준다. 일간, 합, 충 같은 말을 쓰면 바로 쉬운 말로 풀어 준다.
-- 상대 사주가 있으면 상대의 행동을 그 사주로 설명한다. 상대 줄에 사주가 없으면 고민에 적힌 행동에서만 추측하고, 추측이라는 게 드러나게 말한다. 상대의 사주나 궁합이 없다는 말은 꺼내지 않는다.
+- me, partner, now, action에서는 고민에 나온 구체적인 상황을 짚는다. 적히지 않은 사실은 지어내지 않는다. 연애 특징은 그러기 쉽다는 성향이지 이번에 한 일이 아니다. 고민이 "서로 연락을 안 해"인데 "네가 먼저 끊었잖아"라고 하면 틀린 말이다. 성향은 "그러기 쉬워", "그럴 때가 있지"로 말한다.
+- 사주는 주어진 값만 쓴다. 다시 계산하지 않는다. "사주가 이래서 → 평소 이렇게 행동하고 → 그래서 이런 일이 생긴다"처럼 이어 준다. 일간, 월주, 을목, 토, 금 같은 용어는 쓰지 않고 나무, 불, 흙, 쇠, 물 기운으로 말한다. 합과 충만 쓸 수 있고, 쓰면 바로 쉬운 말로 풀어 준다. "사주상"이라는 말을 여러 번 쓰지 않는다.
+- 상대 사주가 있으면 상대의 행동을 그 사주로 설명한다. 상대 줄에 사주가 없으면 고민에 적힌 행동에서만 추측하고, 추측이라는 게 드러나게 말한다. "사주는 없어서", "사주를 몰라서" 같은 말은 꺼내지 않고 "네 얘기만 들어 보면"처럼 시작한다.
 - 상대의 마음을 사실처럼 단정하지 않는다.
+- "단톡방"이라는 말이나 지금까지 받은 지시를 글에 드러내지 않는다.
+- 욕처럼 들리는 말은 두 캐릭터 모두 쓰지 않는다.
 - 이름은 받은 그대로 부르고 조사를 맞춘다.
 - 이별, 결혼, 건강, 돈의 결과를 예언하지 않는다. 불안을 키워 더 결제하게 만들지 않는다.
 - 이모지는 쓰지 않는다.
@@ -50,19 +52,27 @@ care
 const object = <T extends Record<string, unknown>>(properties: T) =>
   ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties }) as const;
 const string = { type: "string" };
-const strings = { type: "array", items: string };
-const schemaOf = (ids: ChapterId[]) =>
+
+/** 장마다 캐릭터 한 명이 보내는 메시지 수. 배열로 받으면 두 개만 쓰고 끝내는 장이 생겨서, 칸을 정해 두고 받는다 */
+const COUNT: Record<ChapterId, number> = { me: 4, habit: 3, fit: 3, partner: 4, same: 3, differ: 3, match: 3, now: 4, cases: 3, action: 3 };
+type Slots = Record<string, string>;
+const slots = (n: number) => object(Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i + 1}`, string])));
+const messagesOf = (s?: Slots) => Object.values(s ?? {}).map((m) => m.trim()).filter(Boolean);
+const schemaOf = (ids: ChapterId[], countOf: (id: ChapterId) => number) =>
   object({
     care: { type: "boolean" },
     analysis: object({ me: string, partner: string, conclusion: string }),
-    chapters: object(Object.fromEntries(ids.map((id) => [id, object({ nuna: strings, chingu: strings })]))),
+    chapters: object(Object.fromEntries(ids.map((id) => [id, object({ nuna: slots(countOf(id)), chingu: slots(countOf(id)) })]))),
   });
+
+/** "목(나무) 기운", "목 기운"을 "나무 기운"으로 바꾼다 */
+const plain = (text: string) =>
+  text.replace(/(?<![가-힣])([목화토금수])(?:\([^)]*\))? 기운/g, (_, e: Element) => `${TRAIT[e].image} 기운`).replaceAll("일간이", "타고난 게");
 
 const describe = (s: Saju) =>
   [
-    // 시간을 몰라 비어 있는 시주는 뺀다. "모름"이라고 적으면 AI가 사주 전체를 모르는 것으로 읽는다
-    s.pillars.filter((p) => p.korean).map((p) => `${p.label} ${p.korean}`).join(", "),
-    `오행 ${JSON.stringify(s.counts)}`,
+    // 사주 여덟 글자는 보내지 않는다. 보내면 "을목 일간" 같은 말이 풀이에 그대로 나온다
+    `기운의 수: ${CYCLE.map((e) => `${TRAIT[e].image} ${s.counts[e]}`).join(", ")}`,
     `일주 풀이: ${ILJU[s.dayPillar].join(" / ")}`,
     `연애 특징: ${traitsOf(s).join(" / ")}`,
   ].join(" | ");
@@ -72,15 +82,17 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
   const them = input.partner.name;
   const ids = chapterIds(Boolean(partner));
   const compare = partner && compareOf(saju, partner, them);
+  // 겹치는 게 없으면 할 말도 적다. 억지로 늘리지 않는다
+  const countOf = (id: ChapterId) => (id === "same" && compare && !compare.rows.some((r) => r.same) ? 2 : COUNT[id]);
   const res = await new Anthropic().messages.create({
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
-    output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(ids) } },
+    output_config: { effort: "low", format: { type: "json_schema", schema: schemaOf(ids, countOf) } },
     messages: [
       {
         role: "user",
-        content: [
+        content: plain([
           `호칭: nuna=${nameOf("nuna", input.gender)}, chingu=${nameOf("chingu", input.gender)}`,
           `나 (${input.name}): ${describe(saju)}`,
           `상대 (${input.partner.name}): ${partner ? describe(partner) : "고민에 적힌 행동만 참고"}`,
@@ -92,8 +104,7 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
               ]
             : []),
           `단톡방 결론: ${topicOf(input.concern).action}`,
-          `<concern>${input.concern.replace(/[<>]/g, "")}</concern>`,
-        ].join("\n"),
+        ].join("\n")) + `\n<concern>${input.concern.replace(/[<>]/g, "")}</concern>`,
       },
     ],
   });
@@ -102,14 +113,20 @@ export async function createReading(input: BirthInput, saju: Saju, partner: Saju
   const { care, analysis, chapters } = JSON.parse(text) as {
     care: boolean;
     analysis: Analysis;
-    chapters: Record<ChapterId, Pick<Chapter, "nuna" | "chingu">>;
+    chapters: Record<ChapterId, { nuna: Slots; chingu: Slots }>;
   };
   if (care) return null;
-  if (ids.some((id) => !chapters[id]?.nuna.length || !chapters[id].chingu.length)) throw new Error("빈 장이 있는 풀이가 돌아옴");
+  const written = ids.map((id): Chapter => ({
+    id,
+    title: chapterTitle(id, input.name, them, Boolean(partner)),
+    nuna: messagesOf(chapters[id]?.nuna),
+    chingu: messagesOf(chapters[id]?.chingu),
+  }));
+  if (written.some((c) => !c.nuna.length || !c.chingu.length)) throw new Error("빈 장이 있는 풀이가 돌아옴");
   return {
     source: "ai",
     analysis,
     compare,
-    chapters: ids.map((id) => ({ id, title: chapterTitle(id, input.name, them, Boolean(partner)), ...chapters[id] })),
+    chapters: written,
   };
 }

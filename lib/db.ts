@@ -26,7 +26,8 @@ async function connect(): Promise<Query> {
   const url = process.env.DATABASE_URL;
   let query: Query;
   if (url) {
-    const pool = new Pool({ connectionString: url, max: 5 });
+    // pg는 지금도 require를 verify-full로 다룬다. 뜻을 분명히 적어서 경고를 없앤다
+    const pool = new Pool({ connectionString: url.replace("sslmode=require", "sslmode=verify-full"), max: 5 });
     pool.on("error", (e) => console.error("DB 연결이 끊김", e.message)); // 쉬던 연결이 끊겨도 서버는 계속 돈다
     query = async <T>(text: string, params?: unknown[]) => (await pool.query(text, params)).rows as T[];
   } else {

@@ -123,7 +123,7 @@ export function compareOf(a: Saju, b: Saju, them: string): Compare {
   else differ.push(`너는 ${ra.text}이 세서 ${ra.love}. ${they} ${rb.text}이 세서 ${rb.love}`);
   const both = ma.filter((e) => mb.includes(e));
   if (both.length) same.push(`둘 다 ${both.join(", ")} 기운이 없어. 서로 채워 주기 어려운 자리라 말로 정해 두는 게 좋아`);
-  if (!same.length) same.push("큰 줄기에서 겹치는 건 거의 없어. 그래서 상대도 나 같을 거라고 짐작하면 자꾸 빗나가");
+  if (!same.length) same.push("큰 줄기에서 겹치는 건 거의 없어. 그래서 상대도 너랑 같을 거라고 짐작하면 자꾸 빗나가");
 
   const fills: string[] = [];
   for (const e of ma) if (b.counts[e] >= 2) fills.push(`너한테 없는 ${e} 기운이 ${them}한테는 ${b.counts[e]}개 있어. ${LACK[e].replace(/어$/, "는데")}, 그 자리를 ${josa(them, "이")} 채워 줘`);
