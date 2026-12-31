@@ -22,6 +22,8 @@ const BAD: [string, RegExp][] = [
   ["단톡방 언급", /단톡방/],
   // 시험 고민에는 누가 먼저 끊었는지, 세게 말했는지가 없다
   ["적지 않은 일을 했다고 함", /(끊은|끊어 버린|세게 말한|몰아붙인) (건|거|것|게|뒤)|네가 먼저 (뚝 )?끊|끊긴 것도/],
+  // 시험하는 두 사람은 나무와 물이다
+  ["없는 기운에 빗댐", /불 기운처럼|나무 기운이 [^.]*흙 기운을 키/],
   ["결론과 어긋나는 카톡 문장", /답이? ?(장이 )?늦(어서|는 거 신경)/],
 ];
 
@@ -71,6 +73,7 @@ async function run({ care, input }: Case) {
       const short = chapters.filter((c) => c[who].length < (c.id === "same" ? 2 : 3) || c[who].length > 5);
       if (short.length) problems.push(`${who} 메시지 수가 안 맞는 장: ${short.map((c) => `${c.title} ${c[who].length}개`).join(", ")}`);
       const heart = chapters.find((c) => c.id === "heart")?.[who].join(" ") ?? "";
+      if (/잘못한 걸까/.test(input.concern) && !/잘못|탓/.test(heart)) problems.push(`${who}가 "네 마음"에서 자책하는 말을 그냥 지나쳤다`);
       if (!heart.includes("?")) problems.push(`${who}가 "네 마음"에서 묻지 않고 단정했다`);
       const again = repeated(chapters.map((c) => c[who].join(" ")));
       if (again.length) problems.push(`${who}가 여러 장에서 되풀이한 말: ${again.join(" / ")}`);

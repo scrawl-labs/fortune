@@ -142,7 +142,7 @@ const CASES = ["답장이 늦을 때는", "싸웠을 때는", "서운할 때는"
 const PLAIN_TIPS = ["한 번만 더 묻고 네 할 일을 해", "그날 안에 풀려고 하지 말고 언제 다시 얘기할지만 정해", "지난 일은 빼고 이번 일 하나만 말해"] as const;
 
 /** 나에게 적은 기운을 채워 주는 사람의 모습 */
-const FIT: Record<Element, string> = {
+export const FIT: Record<Element, string> = {
   목: "먼저 뭘 하자고 제안하고 관계를 앞으로 끌어 주는 사람",
   화: "좋으면 좋다고 바로 말해 주는 사람",
   토: "기복이 적고 약속을 그대로 지키는 사람",
