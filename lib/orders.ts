@@ -32,6 +32,20 @@ export async function createOrder(o: { id: string; amount: number; provider: str
   await q(`update orders set ${ERASE} where expires_at < now() and (reading is not null or input_mac is not null)`);
 }
 
+/** 이미 남긴 주문인지 */
+export const exists = async (id: string) => (await (await db())("select 1 from orders where id = $1", [id])).length > 0;
+
+/**
+ * 최근 24시간 동안 연 풀이가 DAILY_LIMIT에 닿았으면 돈을 받기 전에 막는다. AI 비용이 갑자기 불어나지 않게 한다.
+ * 정하지 않으면 공짜로 풀이를 만들 수 있는 테스트 결제에서만 30개로 막는다.
+ */
+export async function checkDailyLimit(free: boolean) {
+  const limit = Number(process.env.DAILY_LIMIT || (free ? 30 : Infinity));
+  if (Number.isNaN(limit)) throw new Error("DAILY_LIMIT은 숫자여야 합니다.");
+  const [{ n }] = await (await db())<{ n: number }>("select count(*)::int as n from orders where created_at > now() - interval '1 day'");
+  if (n >= limit) throw new InputError("오늘 준비한 풀이가 다 나갔어요. 내일 다시 와 주세요.");
+}
+
 async function find(id: string): Promise<Row> {
   const [row] = await (await db())<Row>(
     `select status, input_mac, people, reading,

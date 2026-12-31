@@ -7,6 +7,8 @@ export interface PaymentProvider {
   name: CheckoutSession["provider"];
   /** 브라우저에서 결제창을 여는 공개 키 */
   clientKey?: string;
+  /** 돈이 안 나가는 시험용 결제인지 */
+  free: boolean;
   /** 결제를 서버에서 확정한다. 금액과 주문이 다르거나 실패하면 예외를 던진다. 같은 주문으로 다시 불러도 한 번만 결제된다 */
   approve(p: { orderId: string; amount: number; paymentKey?: string }): Promise<void>;
   /** 전액 취소한다. 이미 취소됐으면 그냥 끝난다 */

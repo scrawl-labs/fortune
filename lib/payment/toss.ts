@@ -37,6 +37,7 @@ export function tossProvider(clientKey: string, secretKey: string): PaymentProvi
   return {
     name: "toss",
     clientKey,
+    free: kind(clientKey) !== "live",
     async approve({ orderId, amount, paymentKey }) {
       if (!paymentKey) throw new InputError("결제 정보가 없어요. 다시 결제해 주세요.");
       const path = `/${encodeURIComponent(paymentKey)}`;

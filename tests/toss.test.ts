@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { afterEach, test } from "node:test";
-import { createOrder, readOnce, refundCare } from "../lib/orders";
+import { checkDailyLimit, createOrder, readOnce, refundCare } from "../lib/orders";
 import { tossProvider } from "../lib/payment/toss";
 import { parseInput } from "../lib/validate";
 
@@ -79,4 +79,11 @@ test("위험한 고민으로 걸러진 결제는 한 번만 취소하고, 실패
   assert.equal(await refundCare(id), true);
   assert.equal(c.length, 2);
   assert.deepEqual(c[1].body, { cancelReason: "풀이를 제공하지 않음" });
+});
+test("하루 개수를 넘으면 돈을 받기 전에 막는다", async () => {
+  await createOrder({ id: randomUUID(), amount: 3900, provider: "mock" });
+  process.env.DAILY_LIMIT = "1";
+  await assert.rejects(checkDailyLimit(false), /내일 다시/);
+  delete process.env.DAILY_LIMIT;
+  await checkDailyLimit(true);
 });
