@@ -1,6 +1,6 @@
 # 무슨 일 있어? (가칭)
 
-사주를 보고 누나와 여사친이 같은 결론을 다른 말투로 말해 주는 연애 고민 단톡방. Next.js App Router, TypeScript, Tailwind.
+사주를 보고 누나와 찐친이 같은 결론을 다른 말투로 말해 주는 연애 고민 단톡방. Next.js App Router, TypeScript, Tailwind.
 
 ## 실행
 

@@ -16,7 +16,7 @@ export function Doodle({ name, tint }: { name: keyof typeof DOODLES; tint?: stri
   );
 }
 
-/** 프로필 사진. 누나는 웃고 여사친은 무표정이다 */
+/** 프로필 사진. 누나는 웃고 찐친은 무표정이다 */
 export function Face({ who, className = "" }: { who: Who; className?: string }) {
   return (
     <svg viewBox="16 6 90 90" className={`border-[1.5px] border-ink bg-white ${className}`} aria-hidden="true">
