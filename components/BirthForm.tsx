@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Birth, BirthInput, Calendar, Gender, Who } from "@/lib/types";
-import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
+import { CONCERN_MAX, type Field, InputError, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
 import { Face } from "./Face";
 import type { Purchase } from "./purchases";
 import { Scene } from "./Scene";
@@ -11,6 +11,8 @@ const STEPS = ["고민", "나", "상대"];
 export const LAST_STEP = STEPS.length - 1;
 const label = "mb-2.5 block text-[15px] font-semibold";
 
+/** 고쳐야 할 것. field가 없으면 맨 아래에 보여준다 */
+type Problem = { message: string; field?: Field };
 type Draft = { birth: string; calendar: Calendar; time: string; unknown: boolean };
 const draftOf = (b?: Partial<Birth> | null): Draft => ({
   birth: b?.birth ?? "",
@@ -37,7 +39,7 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
   const [theirName, setTheirName] = useState(initial.partner && initial.partner.name !== UNNAMED ? initial.partner.name : "");
   const [theirs, setTheirs] = useState(draftOf(initial.partner?.birth));
   const [skip, setSkip] = useState(initial.partner?.birth === null);
-  const [error, setError] = useState("");
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
 
   const form = useRef<HTMLFormElement>(null);
@@ -52,7 +54,7 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;
-    setError("");
+    setProblem(null);
     form.current?.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
   }, [step]);
@@ -60,20 +62,30 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setError("");
+    setProblem(null);
     try {
       [() => parseConcern(concern), () => parseMe(me), () => parsePartner(partner)][step]();
       if (!last) return onNext();
       setBusy(true);
       await onSubmit(parseInput({ ...me, concern, partner }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "다시 시도해 주세요.");
+      const field = err instanceof InputError ? err.field : undefined;
+      setProblem({ message: err instanceof Error ? err.message : "다시 시도해 주세요.", field });
+      if (field) document.getElementById(idOf(field))?.focus();
     } finally {
       setBusy(false);
     }
   }
 
   const intro = step === 0;
+  const idOf = (field: Field) => (field === "birth" || field === "time" ? `${last ? "their" : "me"}-${field}` : field);
+  const at = (field: Field) => (problem?.field === field ? problem.message : undefined);
+  /** 그 칸을 고치기 시작하면 안내를 지운다 */
+  const fix = (field?: Field) => setProblem((p) => (p && p.field && p.field !== field ? p : null));
+  const fixBirth = (set: (v: Draft) => void) => (v: Draft, field: Field) => {
+    set(v);
+    fix(field);
+  };
   return (
     <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto *:shrink-0">
       {intro && (
@@ -109,11 +121,13 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
             id="concern"
             value={concern}
             maxLength={CONCERN_MAX}
-            onChange={(e) => setConcern(e.target.value)}
+            onChange={(e) => { setConcern(e.target.value); fix("concern"); }}
+            {...invalid("concern", at("concern"))}
             rows={3}
             placeholder="썸 타는 사람이 답장이 점점 느려져"
             className="field h-auto min-h-[108px] flex-1 resize-none py-[15px] leading-relaxed"
           />
+          <Notice id="concern" text={at("concern")} />
           {past.length > 0 && (
             <details className="mt-3 rounded-2xl bg-nuna px-4">
               <summary className="flex h-12 cursor-pointer items-center font-semibold">전에 본 풀이 {past.length}개</summary>
@@ -134,12 +148,14 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
 
       {step === 1 && (
         <div className="animate-rise">
-          <Asker who="nuna" heading={heading} title="너는 누구야?" sub="네 사주부터 볼게." />
+          <Asker who="nuna" heading={heading} title="너는 누구야?" sub="생일은 사주만 보고 저장 안 해." />
           <label htmlFor="name" className={label}>이름</label>
-          <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
+          <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} placeholder="성 빼고, 별명도 돼" className="field" {...invalid("name", at("name"))} />
+          <Notice id="name" text={at("name")} />
           <p className={`${label} mt-6`}>성별</p>
-          <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
-          <BirthFields id="me" value={mine} onChange={setMine} />
+          <Choice id="gender" label="성별" value={gender} onChange={(v) => { setGender(v); fix("gender"); }} options={[["M", "남자"], ["F", "여자"]]} />
+          <Notice id="gender" text={at("gender")} />
+          <BirthFields id="me" value={mine} onChange={fixBirth(setMine)} at={at} />
         </div>
       )}
 
@@ -149,15 +165,15 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
           <label htmlFor="their-name" className={label}>이름 <span className="font-normal text-soft">안 적어도 돼</span></label>
           <input id="their-name" autoComplete="off" maxLength={NAME_MAX} value={theirName} onChange={(e) => setTheirName(e.target.value)} placeholder="별명도 돼" className="field" />
           <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2.5">
-            <input id="their-skip" type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="check" />
+            <input id="their-skip" type="checkbox" checked={skip} onChange={(e) => { setSkip(e.target.checked); setProblem(null); }} className="check" />
             생일을 모르거나 아직 상대가 없어
           </label>
-          {!skip && <BirthFields id="their" value={theirs} onChange={setTheirs} />}
+          {!skip && <BirthFields id="their" value={theirs} onChange={fixBirth(setTheirs)} at={at} />}
         </div>
       )}
 
       <div className={`mt-auto ${intro ? "pt-4" : "pt-8"}`}>
-        {error && <p role="alert" className="mb-3 text-sm text-red">{error}</p>}
+        {problem && !problem.field && <p role="alert" className="mb-3 text-sm text-red">{problem.message}</p>}
         <div className="flex gap-2.5">
           {step > 0 && (
             <button type="button" onClick={onBack} className="btn-line w-[104px]">이전</button>
@@ -190,8 +206,14 @@ function Asker({ who, heading, title, sub }: { who: Who; heading: React.Ref<HTML
 /** 19970314 → 1997.03.14 */
 const dotted = (v: string) => [v.slice(0, 4), v.slice(4, 6), v.slice(6)].filter(Boolean).join(".");
 
-function BirthFields({ id, value, onChange }: { id: string; value: Draft; onChange: (v: Draft) => void }) {
-  const set = (patch: Partial<Draft>) => onChange({ ...value, ...patch });
+/** 칸 바로 밑에 뜨는 안내 */
+function Notice({ id, text }: { id: string; text?: string }) {
+  return text ? <p id={`${id}-notice`} role="alert" className="mt-2 text-[14px] text-red">{text}</p> : null;
+}
+const invalid = (id: string, text?: string) => (text ? { "aria-invalid": true, "aria-describedby": `${id}-notice` } : {});
+
+function BirthFields({ id, value, onChange, at }: { id: string; value: Draft; onChange: (v: Draft, field: Field) => void; at: (field: Field) => string | undefined }) {
+  const set = (patch: Partial<Draft>, field: Field) => onChange({ ...value, ...patch }, field);
   return (
     <>
       <label htmlFor={`${id}-birth`} className={`${label} mt-6`}>생년월일</label>
@@ -200,24 +222,28 @@ function BirthFields({ id, value, onChange }: { id: string; value: Draft; onChan
         inputMode="numeric"
         autoComplete="off"
         value={dotted(value.birth)}
-        onChange={(e) => set({ birth: e.target.value.replace(/\D/g, "").slice(0, 8) })}
+        onChange={(e) => set({ birth: e.target.value.replace(/\D/g, "").slice(0, 8) }, "birth")}
         placeholder="1997.03.14"
-        className="field mb-2 text-[18px] font-semibold tracking-[0.02em] tabular-nums placeholder:font-normal"
+        className="field text-[18px] font-semibold tracking-[0.02em] tabular-nums placeholder:font-normal"
+        {...invalid(`${id}-birth`, at("birth"))}
       />
+      <Notice id={`${id}-birth`} text={at("birth")} />
+      <div className="h-2" />
       <Choice
         label="달력"
         value={value.calendar}
-        onChange={(calendar) => set({ calendar })}
+        onChange={(calendar) => set({ calendar }, "birth")}
         options={[["solar", "양력"], ["lunar", "음력"], ["lunar-leap", "음력 윤달"]]}
       />
-      <label htmlFor={`${id}-time`} className={`${label} mt-6`}>태어난 시간</label>
+      <label htmlFor={`${id}-time`} className={`${label} mt-6`}>태어난 시간 <span className="font-normal text-soft">몰라도 돼</span></label>
       <div className="flex items-center gap-3">
         <input
           id={`${id}-time`}
           type="time"
           value={value.unknown ? "" : value.time}
           disabled={value.unknown}
-          onChange={(e) => set({ time: e.target.value })}
+          onChange={(e) => set({ time: e.target.value }, "time")}
+          {...invalid(`${id}-time`, at("time"))}
           className="field min-w-0 flex-1 disabled:opacity-50"
         />
         <label className="flex h-12 shrink-0 cursor-pointer items-center gap-2.5">
@@ -225,17 +251,19 @@ function BirthFields({ id, value, onChange }: { id: string; value: Draft; onChan
             id={`${id}-unknown`}
             type="checkbox"
             checked={value.unknown}
-            onChange={(e) => set({ unknown: e.target.checked })}
+            onChange={(e) => set({ unknown: e.target.checked }, "time")}
             className="check"
           />
           모름
         </label>
       </div>
+      <Notice id={`${id}-time`} text={at("time")} />
     </>
   );
 }
 
-function Choice<T extends string>({ label, value, onChange, options }: {
+function Choice<T extends string>({ id, label, value, onChange, options }: {
+  id?: string;
   label: string;
   value: T | undefined;
   onChange: (v: T) => void;
@@ -243,9 +271,10 @@ function Choice<T extends string>({ label, value, onChange, options }: {
 }) {
   return (
     <div role="group" aria-label={label} className="options">
-      {options.map(([v, text]) => (
+      {options.map(([v, text], i) => (
         <button
           key={v}
+          id={i === 0 ? id : undefined}
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
