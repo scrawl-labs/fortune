@@ -77,12 +77,17 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
   return (
     <form ref={form} onSubmit={submit} noValidate className="flex h-full flex-col overflow-y-auto *:shrink-0">
       {intro && (
-        <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-sun">
+        <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-sun [container-type:size]">
           <Scene className="absolute inset-0 size-full" />
-          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-11 [@media(max-height:749px)]:pt-4 text-[clamp(44px,13.3vw,52px)] leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap outline-none">무슨 일 있어?</h1>
+          {/* 제목이 곧 누나가 건네는 말이다. 크기는 그림 위에 남는 높이에 맞춘다 */}
+          <h1 ref={heading} tabIndex={-1} className="absolute top-[5.4cqh] left-4 flex h-[2.14em] w-[6.16em] origin-bottom-left animate-pop items-center justify-center text-[min(11.3cqw,(100cqh-62cqw-28px)/2.75)] leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap outline-none [@media(max-height:749px)]:top-3 [@media(max-height:749px)]:text-[36px]">
+            <svg viewBox="0 0 271 121" aria-hidden="true" className="absolute inset-x-0 top-0 w-full overflow-visible">
+              <path d="M26 3C108-2 190 5 245 2Q269 4 268 28L270 66Q268 92 241 92C190 95 135 91 118 93Q106 112 88 121Q92 106 84 92L30 93Q3 92 3 66L2 28Q3 4 26 3Z" fill="#fff" stroke="#1c1f25" strokeWidth="5" strokeLinejoin="round" />
+            </svg>
+            <span className="relative">무슨 일 있어?</span>
+          </h1>
           <div aria-hidden="true" className="text-[14px] font-semibold text-ink [@media(max-height:749px)]:hidden">
-            <p className="absolute bottom-[262px] left-4 origin-bottom-left animate-pop rounded-[18px] rounded-bl-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.35s]">누가 우리 애 힘들게 했어</p>
-            <p className="absolute right-4 bottom-[248px] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.95s] max-[374px]:hidden">일단 네 얘기부터</p>
+            <p className="absolute right-4 bottom-[max(62cqw,57.5cqh)] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.6s]">일단 네 얘기부터</p>
           </div>
         </div>
       )}
