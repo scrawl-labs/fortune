@@ -9,14 +9,17 @@ Parameters:
   PaymentSecret: { Type: String, NoEcho: true, MinLength: 32, Description: Any 32+ random letters. Keep it forever - changing it breaks links already sold }
   TossClientKey: { Type: String, NoEcho: true, AllowedPattern: "(test|live)_gck_.+", ConstraintDescription: starts with test_gck_ or live_gck_ }
   TossSecretKey: { Type: String, NoEcho: true, AllowedPattern: "(test|live)_gsk_.+", ConstraintDescription: starts with test_gsk_ or live_gsk_ }
-  InviteCode: { Type: String, Default: "", AllowedPattern: "[A-Za-z0-9_-]*", Description: Only people with the invite link can enter. Empty = open to everyone }
+  InviteCode: { Type: String, Default: "", AllowedPattern: "[A-Za-z0-9_-]*", Description: Only people with the invite link can buy readings. Empty = open to everyone }
   DailyLimit: { Type: String, Default: "30", AllowedPattern: "[0-9]*", Description: Max readings per 24 hours. Empty = 30 with test keys and no limit with live keys }
+  Domain: { Type: String, Default: "", Description: Own address such as saju.example.com. deploy/domain.sh fills this }
+  CertificateArn: { Type: String, Default: "", AllowedPattern: "(arn:aws:acm:us-east-1:.+)?", Description: Certificate in us-east-1 for the domain. deploy/domain.sh fills this }
   CreateGitHubProvider: { Type: String, Default: "yes", AllowedValues: ["yes", "no"], Description: Choose no if this AWS account already has token.actions.githubusercontent.com }
   # 2026년 7월 뒤에 만든 저장소는 이름 뒤에 번호가 붙는다
   GitHubSubject: { Type: String, Default: "repo:scrawl-labs@283155264/fortune@1517639706:ref:refs/heads/claude/sharp-bohr-yhk98c", Description: Leave as is }
 
 Conditions:
   NewProvider: !Equals [!Ref CreateGitHubProvider, "yes"]
+  HasDomain: !Not [!Equals [!Ref CertificateArn, ""]]
 
 Resources:
   Logs:
@@ -82,11 +85,13 @@ Resources:
         Comment: !Ref AWS::StackName
         HttpVersion: http2and3
         PriceClass: PriceClass_200
+        Aliases: !If [HasDomain, [!Ref Domain], !Ref AWS::NoValue]
+        ViewerCertificate: !If [HasDomain, { AcmCertificateArn: !Ref CertificateArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }, !Ref AWS::NoValue]
         Origins:
           - Id: app
             DomainName: !Select [2, !Split ["/", !GetAtt AppUrl.FunctionUrl]]
             CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2], OriginReadTimeout: 60 }
-        # 첫 화면을 캐시하면 초대 확인을 건너뛴다. 기본은 캐시하지 않고 Host만 빼고 다 넘긴다
+        # 첫 화면은 초대받았는지에 따라 달라서 캐시하면 안 된다. 기본은 캐시하지 않고 Host만 빼고 다 넘긴다
         DefaultCacheBehavior:
           TargetOriginId: app
           ViewerProtocolPolicy: redirect-to-https
@@ -126,5 +131,6 @@ Resources:
             Statement: [{ Effect: Allow, Action: lambda:UpdateFunctionCode, Resource: !GetAtt App.Arn }]
 
 Outputs:
-  Site: { Description: Open this address, Value: !Sub "https://${Cdn.DomainName}" }
+  Site: { Description: Open this address, Value: !If [HasDomain, !Sub "https://${Domain}", !Sub "https://${Cdn.DomainName}"] }
+  CdnDomain: { Description: Point the domain here (CNAME), Value: !GetAtt Cdn.DomainName }
   DeployRoleArn: { Description: Put this in the GitHub variable AWS_ROLE_ARN, Value: !GetAtt DeployRole.Arn }

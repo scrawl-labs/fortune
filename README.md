@@ -50,14 +50,20 @@ CloudFront 뒤의 Lambda 하나에서 돌린다. 브랜치에 올리면 GitHub A
 2. 끝에 나온 값을 GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에 `AWS_ROLE_ARN`으로 넣는다.
 3. Actions의 "배포"에서 Run workflow를 누른다. 끝나면 1번 끝에 나온 주소로 연다.
 
+도메인은 `saju.early-evening.com`을 쓴다. CloudShell에서 아래를 돌리고, 나온 DNS 기록 두 개를 도메인 관리 화면에 넣는다. 중간에 끊겨도 다시 돌리면 이어진다.
+
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/scrawl-labs/fortune/claude/sharp-bohr-yhk98c/deploy/domain.sh)
+   ```
+
 키나 초대 암호를 바꿀 때는 1번을 다시 돌리고, 그대로 둘 칸은 엔터만 누른다. 올라간 코드는 그대로 남는다.
 
-- `/_next/static/*`만 캐시한다. 첫 화면을 캐시하면 초대 확인을 건너뛴다.
+- `/_next/static/*`만 캐시한다. 첫 화면은 초대받았는지에 따라 달라서 캐시하지 않는다.
 - 배포할 브랜치를 바꾸면 `.github/workflows/deploy.yml`의 branches와 스택의 `GitHubSubject`를 같이 바꾼다.
 
 ## 출시 전에 할 일
 
-- `INVITE_CODE`를 비워 초대 없이 들어오게 한다. 토스 심사 전에도 비워야 심사하는 쪽에서 볼 수 있다.
+- `INVITE_CODE`를 비워 1:1 풀이를 누구나 살 수 있게 한다. 지금은 무료 단톡방만 누구나 쓰고, 1:1은 초대 링크로 들어온 사람만 테스트 결제로 본다. 토스 심사에서 결제 화면을 봐야 하면 초대 링크를 준다.
 - `lib/operator.ts`에 운영자 이름, 이메일, 처리방침 시행일을 채우고 처리방침을 법률 전문가에게 확인받는다. 무료 단톡방은 브라우저 안에서만 계산하고, 1:1 풀이는 결제 창에서 동의를 받는다. 상대는 직접 동의한 적이 없으므로 생일은 저장하지 않고, 이름이 들어간 풀이만 90일 보관한다. 이 부분도 같이 확인받는다.
 - 배포 환경에 `DATABASE_URL`(Neon)과 `PAYMENT_SECRET`을 넣는다. `npm run check-db`로 연결을 확인한다.
 - 토스 라이브 키로 바꾸기 전에 [배포 체크리스트](https://docs.tosspayments.com/guides/v2/deploy-checklist)를 확인하고, 결제 어드민에서 가상계좌를 끈다. 입금을 기다려야 해서 바로 풀이를 줄 수 없다.

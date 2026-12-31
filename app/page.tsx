@@ -1,8 +1,7 @@
-"use client";
+import { cookies } from "next/headers";
+import { Home } from "@/components/Home";
+import { canBuy, INVITE_COOKIE } from "@/lib/invite";
 
-import { App } from "@/components/App";
-import { httpApi } from "@/lib/api-client";
-
-export default function Page() {
-  return <App api={httpApi} />;
+export default async function Page() {
+  return <Home soon={!canBuy((await cookies()).get(INVITE_COOKIE)?.value)} />;
 }
