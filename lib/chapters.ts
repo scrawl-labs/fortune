@@ -3,8 +3,8 @@ import type { BirthInput, ChapterId } from "./types";
 /** 유료 풀이의 목차. 상대 생일을 알면 둘을 비교하고, 모르면 나를 더 깊이 본다 */
 export const chapterIds = (hasPartner: boolean): ChapterId[] =>
   hasPartner
-    ? ["me", "partner", "same", "differ", "match", "now", "cases", "action"]
-    : ["me", "habit", "fit", "partner", "now", "cases", "action"];
+    ? ["me", "partner", "same", "differ", "match", "now", "heart", "cases", "action"]
+    : ["me", "habit", "fit", "partner", "now", "heart", "cases", "action"];
 
 export function chapterTitle(id: ChapterId, name: string, them: string, hasPartner: boolean): string {
   switch (id) {
@@ -16,6 +16,7 @@ export function chapterTitle(id: ChapterId, name: string, them: string, hasPartn
     case "differ": return "둘이 엇갈리는 것";
     case "match": return "둘의 연애 궁합";
     case "now": return "지금 이 상황";
+    case "heart": return "네 마음";
     case "cases": return "이럴 땐 이렇게";
     case "action": return "그래서 할 일";
   }

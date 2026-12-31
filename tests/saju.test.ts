@@ -105,7 +105,7 @@ test("두 사주 비교: 계절, 없는 기운, 합과 충", () => {
 test("유료 풀이: 모든 장이 두 말투로 차 있고 같은 말을 되풀이하지 않는다", () => {
   for (const birth of ["19981102", "19990101", "19960720", "20000229", null]) {
     const r = buildSampleReading({ ...base, partner: { name: "서연", birth: birth ? { birth, calendar: "solar", time: null } : null } });
-    assert.equal(r.chapters.length, birth ? 8 : 7);
+    assert.equal(r.chapters.length, birth ? 9 : 8);
     assert.equal(r.compare === null, birth === null);
     for (const who of ["nuna", "chingu"] as const) {
       const all = r.chapters.flatMap((c) => { assert.ok(c[who].length >= 3, `${c.id} ${who}`); return c[who]; });

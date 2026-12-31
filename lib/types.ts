@@ -59,7 +59,7 @@ export interface Compare {
   links: string[];
 }
 
-export type ChapterId = "me" | "partner" | "habit" | "fit" | "same" | "differ" | "match" | "now" | "cases" | "action";
+export type ChapterId = "me" | "partner" | "habit" | "fit" | "same" | "differ" | "match" | "now" | "heart" | "cases" | "action";
 
 /** 한 장. 두 캐릭터가 같은 내용을 자기 말투로 말한다 */
 export interface Chapter {

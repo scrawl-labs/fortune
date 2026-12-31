@@ -12,19 +12,19 @@ export function useReveal(messages: ChatMessage[], replay = true) {
   const [count, setCount] = useState(replay ? 0 : Infinity);
   const shown = Math.min(count, messages.length);
   const done = shown >= messages.length;
+  const next = done ? null : messages[shown];
+  // 풀이를 쓰는 동안 messages가 자꾸 새로 온다. messages를 보고 있으면 그때마다 처음부터 다시 기다리게 된다
+  const wait = !next ? 0 : next.from === "me" ? 250 : "text" in next ? Math.min(700 + next.text.length * 22, 2200) : 900;
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setCount(Infinity);
   }, []);
   useEffect(() => {
-    if (done) return;
-    const next = messages[shown];
-    const wait = next.from === "me" ? 250 : "text" in next ? Math.min(700 + next.text.length * 22, 2200) : 900;
+    if (!wait) return;
     const id = setTimeout(() => setCount(shown + 1), wait);
     return () => clearTimeout(id);
-  }, [shown, done, messages]);
+  }, [shown, wait]);
 
-  const next = done ? null : messages[shown];
   return {
     visible: messages.slice(0, shown),
     typing: next && "text" in next && next.from !== "me" ? next.from : null,

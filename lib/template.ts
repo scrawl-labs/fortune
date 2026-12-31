@@ -242,6 +242,12 @@ export function buildSampleReading(input: BirthInput): Reading {
           ["이제 네가 적어 준 얘기로 돌아와 보자", `너는 ${ELEMENT_HABIT[saju.strongest]}이 큰 사람이라 불안했을 거야. 그럴 수밖에 없었고, ${them} 쪽도 자기 방식대로 한 거야`],
           ["그래서 지금 왜 이러냐면", `근데 ${t.fault}. 그건 네 잘못 맞아. 상대 탓은 확인하고 나서 해`],
         );
+      case "heart":
+        return both(
+          ["화가 난 것 같아도 그 밑에는 서운함이나 불안이 있을 때가 많아. 네 마음은 어느 쪽에 더 가까워?", "소중한 사람 일이니까 마음이 흔들리는 거야. 아무렇지 않으면 그게 더 이상하지", `너는 ${mine.need}. 이번에도 정말 받고 싶었던 건 그거 아니었을까?`],
+          ["상대 얘기 잠깐 내려놓고, 네 마음 먼저 들여다보자", "친한 친구가 똑같은 일로 속상해하면 뭐라고 해 줄 것 같아? 그 말을 오늘은 너한테 해 줘"],
+          ["야, 쟤 말고 네 얘기 좀 하자", "친구가 이 일로 울면 '네 탓이야'라고 안 할 거잖아. 근데 왜 너한테만 그래. 너한테도 똑같이 해 줘"],
+        );
       case "cases": {
         const tips = partner ? TRAIT[dayElement(partner)].tips : PLAIN_TIPS;
         const lines = CASES.map((when, i) => `${when} ${tips[i]}`);
@@ -251,7 +257,7 @@ export function buildSampleReading(input: BirthInput): Reading {
         };
       }
       case "action":
-        return both([t.action, `${t.how}`], ["여기까지 들었으면 할 일은 하나야", `결과가 어떻든 나는 네 편이야. ${you}, 너 충분히 할 수 있어`], ["길게 말했는데 할 일은 하나야", "했는지 안 했는지 내가 물어본다"]);
+        return both([t.action, t.how, "그리고 답이 어떻게 오든 오늘 저녁은 너 좋아하는 걸로 챙겨 먹어"], ["여기까지 들었으면 할 일은 하나야", `결과가 어떻든 나는 네 편이야. ${you}, 너 충분히 할 수 있어`], ["길게 말했는데 할 일은 하나야", "했는지 안 했는지 내가 물어본다"]);
     }
   };
 
