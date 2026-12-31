@@ -103,7 +103,7 @@ function Verdict({ text, gender }: { text: string; gender: Gender }) {
         <Bust who="chingu" className="w-[132px]" />
       </div>
       <div className="relative rounded-[20px] border-[2.5px] border-ink bg-white px-5 pt-5 pb-6">
-        <h2 className="font-display text-[22px] leading-none font-bold">오늘의 결론</h2>
+        <h2 className="text-[19px] leading-none font-bold tracking-[-0.02em]">오늘의 결론</h2>
         <p className="mt-3 text-[23px] leading-[1.4] font-bold tracking-[-0.03em] text-balance break-keep">{text.replace(/[.\s]+$/, "")}</p>
       </div>
       <figcaption className="mt-3 text-[14px] font-medium">{nameOf("nuna", gender)}도 {nameOf("chingu", gender)}도 같은 생각이야</figcaption>

@@ -73,7 +73,7 @@ export function ChatLog({ messages, typing, gender, follow = true, onSkip, child
     <div ref={box} onClick={onSkip} className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6">
       <div role="log" className="flex flex-col">
         {messages.map((m, i) => "chapter" in m ? (
-          <h2 key={i} className={`animate-rise font-display text-[27px] leading-tight font-bold ${i ? "mt-10 border-t-2 border-ink pt-6" : "mt-3"}`}>{m.chapter}</h2>
+          <h2 key={i} className={`animate-rise text-[23px] leading-tight font-bold tracking-[-0.03em] ${i ? "mt-10 border-t-2 border-ink pt-6" : "mt-3"}`}>{m.chapter}</h2>
         ) : (
           <Row key={i} from={m.from} first={startsGroup(messages, i)} gender={gender}>
             {"card" in m ? <SajuCard saju={m.card} title={m.title} /> : "compare" in m ? <CompareCard compare={m.compare} names={m.names} /> : <Bubble from={m.from}>{m.text}</Bubble>}

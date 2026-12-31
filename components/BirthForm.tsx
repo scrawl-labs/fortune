@@ -79,7 +79,7 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
       {intro && (
         <div className="relative h-[clamp(320px,54%,460px)] overflow-hidden bg-sun">
           <Scene className="absolute inset-0 size-full" />
-          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-14 [@media(max-height:749px)]:pt-3 font-display text-[50px] leading-[1.1] font-bold tracking-[-0.03em] outline-none">무슨 일 있어?</h1>
+          <h1 ref={heading} tabIndex={-1} className="relative px-6 pt-11 [@media(max-height:749px)]:pt-4 text-[clamp(44px,13.3vw,52px)] leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap outline-none">무슨 일 있어?</h1>
           <div aria-hidden="true" className="text-[14px] font-semibold text-ink [@media(max-height:749px)]:hidden">
             <p className="absolute bottom-[262px] left-4 origin-bottom-left animate-pop rounded-[18px] rounded-bl-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.35s]">누가 우리 애 힘들게 했어</p>
             <p className="absolute right-4 bottom-[248px] origin-bottom-right animate-pop rounded-[18px] rounded-br-[5px] border-2 border-ink bg-white px-3.5 py-2 [animation-delay:.95s] max-[374px]:hidden">일단 네 얘기부터</p>

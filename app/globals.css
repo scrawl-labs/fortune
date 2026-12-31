@@ -32,7 +32,6 @@
   --color-btn: var(--btn);
   --color-red: var(--red);
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  --font-display: Gaegu, cursive;
   --font-hanja: "Noto Serif KR", "Noto Serif CJK KR", serif;
   --animate-pop: pop 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
