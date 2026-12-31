@@ -99,7 +99,7 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
       {intro && (
         <>
           <label htmlFor="concern" className="text-[24px] font-bold tracking-[-0.03em]">편하게 말해봐</label>
-          <p className="mt-1 mb-3.5 text-[15px] text-soft">내 편 하나, 팩폭 하나. 둘 다 너희 사주 보고 말해.</p>
+          <p className="mt-1 mb-3.5 text-[15px] text-soft">내 편 하나, 냉철한 판단 하나.<br />둘 다 사주 보고 말해줘요.</p>
           <textarea
             id="concern"
             value={concern}
