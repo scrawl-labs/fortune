@@ -1,9 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+/** 카톡 같은 데서 링크 미리보기 그림을 가져갈 주소. 도메인을 바꾸면 여기도 바꾼다 */
+const SITE = "https://saju.early-evening.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: "무슨 일 있어? | 연애 사주 상담소",
   description: "내 편 하나, 냉철한 판단 하나. 사주로 보는 연애 고민 단톡방",
+  openGraph: { type: "website", siteName: "무슨 일 있어?", locale: "ko_KR" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
