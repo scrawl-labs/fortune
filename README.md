@@ -42,11 +42,15 @@ CloudFront 뒤의 Lambda 하나에서 돌린다. 브랜치에 올리면 GitHub A
 
 처음 한 번만:
 
-1. AWS 콘솔을 서울 리전으로 두고 CloudFormation에서 스택을 만든다. `deploy/aws.yaml`을 올리고 스택 이름은 꼭 `saju`로 한다. 키는 여기에만 넣는다. GitHub에는 넣지 않는다.
-2. 스택의 Outputs에 나온 `DeployRoleArn`을 GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에 `AWS_ROLE_ARN`으로 넣는다.
-3. Actions의 "배포"에서 Run workflow를 누른다. 끝나면 Outputs의 `Site` 주소로 연다.
+1. [AWS CloudShell](https://ap-northeast-2.console.aws.amazon.com/cloudshell/home?region=ap-northeast-2)에서 아래 한 줄을 돌리고 물어보는 키를 붙여 넣는다. 키는 AWS에만 저장되고 GitHub에는 넣지 않는다. 저장소를 비공개로 바꾸면 이 주소로 받을 수 없으니 `deploy/setup.sh`와 `aws.yaml`을 직접 올려야 한다.
 
-키나 초대 암호를 바꿀 때는 같은 스택에서 Update를 누르고 그 칸만 고친다. 올라간 코드는 그대로 남는다.
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/scrawl-labs/fortune/claude/sharp-bohr-yhk98c/deploy/setup.sh)
+   ```
+2. 끝에 나온 값을 GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에 `AWS_ROLE_ARN`으로 넣는다.
+3. Actions의 "배포"에서 Run workflow를 누른다. 끝나면 1번 끝에 나온 주소로 연다.
+
+키나 초대 암호를 바꿀 때는 1번을 다시 돌리고, 그대로 둘 칸은 엔터만 누른다. 올라간 코드는 그대로 남는다.
 
 - `/_next/static/*`만 캐시한다. 첫 화면을 캐시하면 초대 확인을 건너뛴다.
 - 배포할 브랜치를 바꾸면 `.github/workflows/deploy.yml`의 branches와 스택의 `GitHubSubject`를 같이 바꾼다.
