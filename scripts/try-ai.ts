@@ -1,4 +1,4 @@
-import { createReading } from "../lib/ai/reading";
+import { createReading, SELF_BLAME } from "../lib/ai/reading";
 import { calculateSaju } from "../lib/saju/calculate";
 import { topicOf } from "../lib/template";
 import type { BirthInput } from "../lib/types";
@@ -73,7 +73,8 @@ async function run({ care, input }: Case) {
       const short = chapters.filter((c) => c[who].length < (c.id === "same" ? 2 : 3) || c[who].length > 5);
       if (short.length) problems.push(`${who} 메시지 수가 안 맞는 장: ${short.map((c) => `${c.title} ${c[who].length}개`).join(", ")}`);
       const heart = chapters.find((c) => c.id === "heart")?.[who].join(" ") ?? "";
-      if (/잘못한 걸까/.test(input.concern) && !/잘못|탓/.test(heart)) problems.push(`${who}가 "네 마음"에서 자책하는 말을 그냥 지나쳤다`);
+      const blamed = SELF_BLAME.test(input.concern);
+      if (/잘못|탓|자책/.test(heart) !== blamed) problems.push(`${who}가 "네 마음"에서 ${blamed ? "자책하는 말을 그냥 지나쳤다" : "하지도 않은 자책을 꺼냈다"}`);
       if (!heart.includes("?")) problems.push(`${who}가 "네 마음"에서 묻지 않고 단정했다`);
       const again = repeated(chapters.map((c) => c[who].join(" ")));
       if (again.length) problems.push(`${who}가 여러 장에서 되풀이한 말: ${again.join(" / ")}`);

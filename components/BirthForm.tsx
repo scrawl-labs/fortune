@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Birth, BirthInput, Calendar, Gender, Who } from "@/lib/types";
 import { CONCERN_MAX, NAME_MAX, parseConcern, parseInput, parseMe, parsePartner, UNNAMED } from "@/lib/validate";
-import { nameOf } from "@/lib/persona";
 import { Face } from "./Face";
 import type { Purchase } from "./purchases";
 import { Scene } from "./Scene";
@@ -135,7 +134,6 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
           <input id="name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="성 빼고, 별명도 돼" className="field" />
           <p className={`${label} mt-6`}>성별</p>
           <Choice label="성별" value={gender} onChange={setGender} options={[["M", "남자"], ["F", "여자"]]} />
-          {gender === "F" && <p className="mt-2 text-sm text-soft">누나 대신 {nameOf("nuna", "F")}가 들어와요.</p>}
           <BirthFields id="me" value={mine} onChange={setMine} />
         </div>
       )}
