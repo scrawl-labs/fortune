@@ -106,12 +106,17 @@ export interface CheckoutSession {
 }
 
 /** 화면이 쓰는 API. Next 앱은 HTTP로, 미리보기는 브라우저 안에서 구현한다 */
+/** 1:1 풀이를 열기 전에 묻는 "이 값이면 들을래?"의 답 */
+export type Vote = "yes" | "no";
+
 export interface Api {
   /** 풀이를 서버에 저장하고 개인 링크로 다시 볼 수 있는지. 미리보기에는 없다 */
   saves?: boolean;
   /** 개인정보처리방침 주소. 미리보기에는 없다 */
   privacyHref?: string;
   preview(input: BirthInput): Promise<PreviewResult>;
+  /** "이 값이면 들을래?"의 답을 센다. 미리보기에는 없다 */
+  vote?(vote: Vote): Promise<unknown>;
   checkout(): Promise<CheckoutSession>;
   /** 결제 승인 후 풀이 열람권(token)을 돌려준다. 열람권 하나로 두 캐릭터의 풀이를 다 본다 */
   confirm(p: { ticket: string; paymentKey?: string }): Promise<{ token: string }>;

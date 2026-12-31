@@ -50,6 +50,7 @@ export const httpApi: Api & { saved(token: string): Promise<Saved>; erase(token:
     });
     return buildPreview(input);
   },
+  vote: (vote) => post("/api/vote", { vote }),
   checkout: () => post("/api/checkout", {}),
   confirm: (p) => post("/api/confirm", p),
   reading: (input, token, onDraft) => readStream({ input, token }, onDraft),

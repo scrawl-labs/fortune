@@ -22,6 +22,13 @@ const SCHEMA = `create table if not exists orders (
   expires_at timestamptz not null,
   refunded_at timestamptz
 )`;
+/** "이 값이면 들을래?"를 날짜와 답별로 센 숫자. 누른 사람 정보는 없다 */
+const VOTES = `create table if not exists votes (
+  day date not null,
+  answer text not null check (answer in ('yes', 'no')),
+  n integer not null,
+  primary key (day, answer)
+)`;
 /** 먼저 만든 표에 나중에 더한 칸 */
 const LATER = "alter table orders add column if not exists refunded_at timestamptz";
 
@@ -42,6 +49,7 @@ async function connect(): Promise<Query> {
   }
   await query(SCHEMA);
   await query(LATER);
+  await query(VOTES);
   return query;
 }
 

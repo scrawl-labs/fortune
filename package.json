@@ -4,6 +4,7 @@
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "check-db": "tsx --env-file=.env.local scripts/check-db.ts",
+    "votes": "tsx --env-file=.env.local scripts/votes.ts",
     "try-ai": "tsx --env-file=.env.local scripts/try-ai.ts",
     "dev": "next dev",
     "build": "next build",

@@ -13,7 +13,7 @@ import { useBackStack } from "./useBackStack";
 const GROUP = LAST_STEP + 1;
 const PRIVATE = GROUP + 1;
 
-export function App({ api, initial, soon = false }: { api: Api; initial?: Partial<BirthInput>; /** 1:1 풀이를 아직 안 판다 */ soon?: boolean }) {
+export function App({ api, initial, pollPrice }: { api: Api; initial?: Partial<BirthInput>; /** 있으면 1:1 풀이를 아직 안 팔고 이 값이면 들을지만 묻는다 */ pollPrice?: number }) {
   const [input, setInput] = useState<Partial<BirthInput>>(initial ?? {});
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [replay, setReplay] = useState(true);
@@ -89,7 +89,7 @@ export function App({ api, initial, soon = false }: { api: Api; initial?: Partia
           chapters={chapterTitles(input as BirthInput)}
           result={result}
           paid={paid !== null}
-          soon={soon}
+          pollPrice={pollPrice}
           replay={replay}
           onSeen={() => setReplay(false)}
           onBack={back}

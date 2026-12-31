@@ -21,6 +21,7 @@ app/
   privacy/                개인정보처리방침. 저장이나 결제 방식을 바꾸면 같이 고친다
   api/checkout, confirm/  주문 생성, 결제 승인, 열람권 발급
   r/, api/saved/          개인 링크로 저장된 풀이 다시 보기, 지우기
+  api/vote/               1:1을 열기 전 "3,900원이면 들을래?" 답 세기. 숫자는 npm run votes로 본다
   api/reading/            열람권 확인 후 AI 한 번 호출
 components/               화면. API는 props로 받아서 서버 구현을 모른다
 lib/
