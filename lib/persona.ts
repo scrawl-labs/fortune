@@ -5,6 +5,6 @@ export const nameOf = (who: Who, g: Gender) =>
   who === "nuna" ? (g === "M" ? "누나" : "언니") : "찐친";
 
 export const ctaOf = (who: Who, g: Gender) =>
-  who === "nuna" ? `${nameOf(who, g)}랑 1:1로 더 얘기하기` : `${nameOf(who, g)}한테 제대로 혼나기`;
+  who === "nuna" ? `${nameOf(who, g)}랑 1:1로 더 얘기하기` : `${nameOf(who, g)}한테 냉정하게 듣기`;
 
 export const taglineOf = (who: Who) => (who === "nuna" ? "무조건 네 편" : "틀린 말은 안 함");
