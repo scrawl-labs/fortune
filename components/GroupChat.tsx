@@ -65,7 +65,7 @@ export function GroupChat({ api, gender, chapters, paid, pollPrice, result, repl
           </div>
         )}
       </ChatLog>
-      {!done && <p className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink/80 px-4 py-2 text-[13px] text-white">화면을 누르면 끝까지 바로 볼 수 있어요</p>}
+      {!done && <p className="pointer-events-none animate-hint absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink/80 px-4 py-2 text-[13px] text-white">화면을 누르면 끝까지 바로 볼 수 있어요</p>}
       {buying && (
         <PaymentSheet api={api} who={buying} gender={gender} chapters={chapters} onClose={() => setBuying(null)} onLeave={(ticket) => onLeave(buying, ticket)} onPaid={(token) => onPaid(buying, token)} />
       )}

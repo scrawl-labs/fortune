@@ -34,11 +34,13 @@
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-hanja: "Noto Serif KR", "Noto Serif CJK KR", serif;
   --animate-pop: pop 0.38s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
+  --animate-hint: hint 3.5s ease forwards;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-flip: flip 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
   --animate-grow: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-dot: dot 1.1s infinite;
   --animate-late: late 0.3s 0.8s backwards;
+  @keyframes hint { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
   @keyframes late { from { opacity: 0; } }
   --animate-nod: nod 0.9s ease-in-out infinite;
   --animate-write: write-1 7.2s linear infinite both;

@@ -123,3 +123,17 @@ test("쓰는 중인 풀이에서 다 쓴 장만 꺼낸다", () => {
   assert.deepEqual([...new Set(counts)], [0, 1, 2]);
   assert.deepEqual(JSON.parse(finishedPart(full)!), JSON.parse(full));
 });
+
+test("무료 단톡방은 탓하지 않고, 마지막에 네 마음을 묻는다", () => {
+  const concerns = ["헤어진 사람이 생각나", "어제 크게 싸웠어", "답장이 점점 느려져", "짝사랑 중이야", "썸인데 애매해", "소개팅이 어려워", "이 관계가 걱정이야"];
+  const asked = concerns.map((concern) => {
+    const r = buildPreview({ ...base, concern });
+    assert.equal(r.kind, "chat");
+    const texts = (r.kind === "chat" ? r.messages : []).slice(1).flatMap((m) => ("text" in m ? [m.text] : []));
+    assert.doesNotMatch(texts.join("\n"), /잘못|네 탓/);
+    assert.match(texts.at(-1)!, /네 마음은 어땠어/);
+    return texts.at(-1);
+  });
+  assert.equal(new Set(asked).size, concerns.length); // 고민마다 다른 말로 묻는다
+  assert.doesNotMatch(JSON.stringify(buildSampleReading(base).chapters.find((c) => c.id === "now")), /잘못/);
+});

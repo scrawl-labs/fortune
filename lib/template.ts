@@ -14,8 +14,12 @@ interface Topic {
   match: RegExp;
   /** 상대가 그러는 이유 (~거든) */
   partner: string;
-  /** 고민 상황에서 내가 하는 실수 (~잖아) */
+  /** 고민 상황에서 내가 놓치고 있는 것 (~잖아) */
   fault: string;
+  /** fault 다음에 찐친이 붙이는 말. 탓하지 않고 왜 바꿔야 하는지만 짚는다 */
+  turn: string;
+  /** 누나가 네 마음은 어땠는지 물을 때의 순간 */
+  when: string;
   /** 결론. 두 캐릭터가 똑같이 말하는 행동 하나 (~아/어) */
   action: string;
   /** 결론을 실행하는 구체적인 방법 */
@@ -27,6 +31,8 @@ const TOPICS: Topic[] = [
     match: /헤어|이별|재회|전\s?남친|전\s?여친|전\s?애인|차였|못\s?잊/,
     partner: "상대는 지금 감정이 식었다기보다 지쳐서 거리를 두는 쪽에 가깝거든",
     fault: "헤어진 이유는 그대로인데 연락할 핑계만 찾고 있잖아",
+    turn: "그 마음은 알겠는데, 이유가 그대로면 다시 만나도 또 아파",
+    when: "문득 보고 싶어질 때",
     action: "2주만 연락을 멈추고, 헤어진 이유를 한 줄로 적어 봐",
     how: "그 한 줄이 내 노력으로 바뀌는 거면 그때 한 번만 연락하고, 아니면 거기서 끝내는 거야",
   },
@@ -34,6 +40,8 @@ const TOPICS: Topic[] = [
     match: /싸우|싸웠|다퉜|다툼|화가\s?나|화났|서운|삐/,
     partner: "상대는 공격받았다고 느끼면 일단 입부터 닫는 거거든",
     fault: "서운하다는 말 대신 상대가 틀렸다는 증거를 모으고 있잖아",
+    turn: "증거로 이겨도 서운한 건 안 풀려",
+    when: "싸우고 혼자 남았을 때",
     action: "누가 맞는지는 빼고, 서운했던 장면 하나만 말해",
     how: "\"그때 그 말 듣고 좀 외로웠어\"처럼 한 문장이면 돼. 지난 일까지 묶어서 꺼내지는 말고",
   },
@@ -41,6 +49,8 @@ const TOPICS: Topic[] = [
     match: /연락|답장|읽씹|안읽씹|카톡|잠수|전화/,
     partner: "상대는 연락을 마음의 크기가 아니라 할 일로 보는 사람일 수 있거든",
     fault: "답장 속도로 마음을 재면서 정작 물어보지는 않았잖아",
+    turn: "혼자 재 봤자 답은 안 나와. 물어봐야 알아",
+    when: "연락 기다릴 때",
     action: "답장 속도로 재지 말고, 이번 주에 만나자고 먼저 말해",
     how: "날짜 두 개를 찍어서 골라 달라고 해. 둘 다 안 되고 다른 날도 안 주면 그게 답이야",
   },
@@ -48,6 +58,8 @@ const TOPICS: Topic[] = [
     match: /짝사랑|고백|좋아하는\s?사람|혼자\s?좋아/,
     partner: "상대는 네 마음을 모르거나, 알아도 확신이 없어서 가만히 있는 거거든",
     fault: "티도 안 내 놓고 상대가 알아주길 기다리고 있잖아",
+    turn: "말 안 하면 상대는 진짜 몰라",
+    when: "그 사람 앞에 있을 때",
     action: "고백 말고, 둘이서만 볼 약속을 먼저 잡아",
     how: "같이 할 일을 하나 정해서 가볍게 물어봐. 두 번 거절하면 거기서 멈추면 돼",
   },
@@ -55,6 +67,8 @@ const TOPICS: Topic[] = [
     match: /썸|애매|사귀자|무슨\s?사이|관계\s?정의/,
     partner: "상대도 확신이 없어서 네 반응부터 보고 있는 거거든",
     fault: "너도 확실하게 안 해 놓고 상대만 애매하다고 하고 있잖아",
+    turn: "둘 다 기다리기만 하면 계속 이대로야",
+    when: "무슨 사이인지 모르겠을 때",
     action: "떠보는 말은 그만하고, 더 알아 가고 싶다고 분명히 말해",
     how: "다음에 만났을 때 직접 말해. 대답이 흐리면 한 달씩 기다리지 말고 네 시간을 써",
   },
@@ -62,6 +76,8 @@ const TOPICS: Topic[] = [
     match: /소개팅|만남|솔로|모솔|새로운\s?사람|인연/,
     partner: "처음 만난 상대도 너만큼 긴장해서 자기 모습을 다 못 보여 주는 거거든",
     fault: "첫인상 30분으로 합격 불합격부터 매기고 있잖아",
+    turn: "30분이면 너도 네 모습 다 못 보여 줘",
+    when: "누굴 만나고 돌아오는 길에",
     action: "크게 걸리는 게 없으면 두 번은 만나 봐",
     how: "첫 만남은 편했는지만 보고, 설렘은 두 번째에 판단하는 걸로 해",
   },
@@ -71,6 +87,8 @@ const DEFAULT_TOPIC: Topic = {
   match: /./,
   partner: "상대도 자기 나름의 이유가 있는데 그걸 아직 말로 못 꺼낸 거거든",
   fault: "혼자 결론부터 내고 상대한테는 확인을 안 했잖아",
+  turn: "네 짐작이 맞는지는 상대만 알아",
+  when: "이 일이 떠오를 때",
   action: "추측은 멈추고, 제일 궁금한 거 하나만 직접 물어봐",
   how: "질문은 하나만, 얼굴 보고 해. 대답을 듣기 전까지는 결론 내지 않는 거야",
 };
@@ -115,7 +133,7 @@ export function buildPreview(input: BirthInput): PreviewResult {
   if (partner) messages.push({ from: "chingu", card: partner, title: them });
   messages.push(
     { from: "nuna", text: `${josa(input.name, "은")} ${saju.dayPillar}일주네. ${image} 같은 사람이야. ${love}이지` },
-    { from: "chingu", text: `좋게 말하면 그렇고. 문제는 ${trap}. 지금도 ${t.fault}. 그건 네가 잘못한 거야` },
+    { from: "chingu", text: `좋게 말하면 그렇고. 문제는 ${trap}. 지금도 ${t.fault}. ${t.turn}` },
     {
       from: "nuna",
       text: `얘 말이 세서 그렇지. 너는 사주에 ${saju.strongest} 기운이 많아서 ${ELEMENT_HABIT[saju.strongest]}이 먼저 나와. 그럴 수밖에 없었어`,
@@ -133,6 +151,8 @@ export function buildPreview(input: BirthInput): PreviewResult {
   messages.push(
     { from: "chingu", text: `그러니까 ${t.action}. 딴 거 하지 말고` },
     { from: "nuna", text: `${nuna} 생각도 같아. ${t.action}. ${you}, 너 충분히 할 수 있어` },
+    // 이 서비스가 하려는 일. 상대 얘기로 끝내지 않고 자기 마음을 한번 보게 한다
+    { from: "nuna", text: `근데 ${t.when} 네 마음은 어땠어? 답은 안 해도 되니까, 오늘은 그 마음도 한번 들여다봐 줘` },
   );
   return { kind: "chat", messages };
 }
@@ -240,7 +260,7 @@ export function buildSampleReading(input: BirthInput): Reading {
             ? [why, `${josa(them, "은")} ${dayElement(partner)} 기운이라 ${CLUE[dayElement(partner)]}`, "아직 모르는 건 상대 속마음이고, 확실한 건 네가 적어 준 일뿐이야. 둘을 섞어서 생각하면 더 불안해져"]
             : ["아직 모르는 건 상대 속마음이고, 확실한 건 네가 적어 준 일뿐이야. 둘을 섞어서 생각하면 더 불안해져"],
           ["이제 네가 적어 준 얘기로 돌아와 보자", `너는 ${ELEMENT_HABIT[saju.strongest]}이 큰 사람이라 불안했을 거야. 그럴 수밖에 없었고, ${them} 쪽도 자기 방식대로 한 거야`],
-          ["그래서 지금 왜 이러냐면", `근데 ${t.fault}. 그건 네 잘못 맞아. 상대 탓은 확인하고 나서 해`],
+          ["그래서 지금 왜 이러냐면", `근데 ${t.fault}. ${t.turn}. 상대 마음은 확인하고 나서 판단해`],
         );
       case "heart":
         return both(
