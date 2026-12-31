@@ -157,10 +157,10 @@ export function BirthForm({ initial, privacyHref, past, step, onNext, onBack, on
           {step > 0 && (
             <button type="button" onClick={onBack} className="btn-line w-[104px]">이전</button>
           )}
-          <button disabled={busy} className="btn flex-1">{!last ? "다음" : busy ? "단톡방 여는 중" : "단톡방 열기"}</button>
+          <button disabled={busy} className="btn flex-1">{intro ? "무료로 얘기 듣기" : !last ? "다음" : busy ? "단톡방 여는 중" : "단톡방 열기"}</button>
         </div>
         <p className="mt-3 text-center text-[13px] text-soft">
-          재미로 보는 풀이예요. 단톡방은 무료예요.
+          재미로 보는 풀이예요. {intro ? "가입은 필요 없어요." : "단톡방은 무료예요."}
           {privacyHref && <> <a href={privacyHref} target="_blank" rel="noopener" className="underline underline-offset-2">개인정보처리방침</a></>}
         </p>
       </div>
