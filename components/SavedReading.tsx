@@ -5,6 +5,7 @@ import { httpApi } from "@/lib/api-client";
 import { chapterTitles } from "@/lib/chapters";
 import type { Draft, People, ReadingResult, Who } from "@/lib/types";
 import { PrivateChat } from "./PrivateChat";
+import { Writing } from "./Writing";
 import { dropPending, forget, pendingFor, pendingWho } from "./purchases";
 
 const goHome = () => window.location.assign("/");
@@ -16,7 +17,8 @@ export function SavedReading() {
   const [result, setResult] = useState<ReadingResult | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [total, setTotal] = useState<number>();
-  const [note, setNote] = useState("풀이 가져오는 중");
+  /** 풀이를 쓰는 중이면 기다리는 화면을 띄운다. again은 다른 요청이 이미 쓰고 있을 때 */
+  const [writing, setWriting] = useState<"first" | "again" | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   /** 방금 결제했으면 한 장씩, 다시 보는 거면 다 펼쳐서 보여준다 */
@@ -29,6 +31,11 @@ export function SavedReading() {
     setToken(token);
     setError("");
     setDraft(null);
+    const held = pendingFor(token);
+    if (held) {
+      setPeople({ name: held.name, gender: held.gender, them: held.partner.name });
+      setWriting("first");
+    }
     (async () => {
       for (;;) {
         const saved = await httpApi.saved(token);
@@ -53,7 +60,7 @@ export function SavedReading() {
           await httpApi.reading(input, token, (d) => alive && setDraft(d));
           dropPending();
         } else {
-          setNote("아직 쓰고 있어요. 1분쯤 걸릴 수 있어요");
+          setWriting("again");
           await new Promise((r) => setTimeout(r, 2000));
         }
         if (!alive) return;
@@ -69,10 +76,13 @@ export function SavedReading() {
     return () => window.removeEventListener("hashchange", reload);
   }, []);
 
+  if (!error && !result && !draft && writing)
+    return <Writing names={people ? [people.name, people.them] : undefined} gender={people?.gender} {...(writing === "again" && { title: "아직 쓰고 있어요", sub: "1분쯤 걸릴 수 있어요" })} />;
   if (error || !people || (!result && !draft))
     return (
       <div className="grid h-full place-content-center gap-4 px-6 text-center">
-        <p role={error ? "alert" : "status"}>{error || note}</p>
+        {/* 다 쓴 풀이는 금방 뜬다. 늦을 때만 글자를 보여준다 */}
+        <p role={error ? "alert" : "status"} className={error ? "" : "animate-late text-soft"}>{error || "풀이 여는 중"}</p>
         {error && <button onClick={() => setAttempt(attempt + 1)} className="btn">다시 불러오기</button>}
         {error && <button onClick={goHome} className="btn-line">처음으로</button>}
       </div>

@@ -5,6 +5,7 @@ import type { ChatMessage, Draft, Gender, People, ReadingResult, Who } from "@/l
 import { nameOf, taglineOf } from "@/lib/persona";
 import { Bust } from "./Face";
 import { LinkBox, type ReadingLink } from "./LinkBox";
+import { Writing } from "./Writing";
 import { ChatHeader, ChatLog, useReveal } from "./ChatLog";
 
 export function PrivateChat({ people, who, result, draft, total, error, seen, link, backLabel = "단톡방으로 돌아가기", onRetry, onSeen, onSwitch, onBack }: {
@@ -54,11 +55,12 @@ export function PrivateChat({ people, who, result, draft, total, error, seen, li
   /** 다 쓴 데까지 읽어서 다음 장을 기다린다 */
   const waiting = !result && !error && done && !next;
 
+  if (waiting && !chapters.length) return <Writing names={[people.name, people.them]} gender={people.gender} />;
   return (
     <section className="flex h-full flex-col">
       <ChatHeader title={nameOf(who, people.gender)} sub={taglineOf(who)} faces={[who]} onBack={onBack} />
       <ChatLog messages={visible} typing={waiting ? who : typing} gender={people.gender} follow={!all} onSkip={done ? undefined : skip}>
-        {waiting && (chapters.length ? <p role="status" className="mt-3 ml-[54px] text-[13px] text-soft">다음 장 쓰는 중</p> : <Waiting />)}
+        {waiting && <p role="status" className="mt-3 ml-[54px] text-[13px] text-soft">다음 장 쓰는 중</p>}
         {error && done && !next && (
           <div role="alert" className="mt-4 text-center">
             <p>{error} 결제는 그대로 남아 있어요.</p>
@@ -90,19 +92,6 @@ export function PrivateChat({ people, who, result, draft, total, error, seen, li
       </ChatLog>
     </section>
   );
-}
-
-/** 풀이가 길어서 수십 초 걸리기도 한다. 기다리는 동안 문구를 바꿔 준다. 실제 진행률은 아니다 */
-const WAITING = ["네 고민 다시 읽는 중", "사주 펼쳐 보는 중", "둘 사이 따져 보는 중", "할 말 고르는 중", "길게 쓰는 중. 조금만 기다려"];
-
-function Waiting() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (i === WAITING.length - 1) return;
-    const id = setTimeout(() => setI(i + 1), 5000);
-    return () => clearTimeout(id);
-  }, [i]);
-  return <p key={i} role="status" className="mt-3 ml-[54px] animate-rise text-[13px] text-soft">{WAITING[i]}</p>;
 }
 
 /** 마지막에 남는 한 장. 두 캐릭터가 같은 결론을 팻말로 같이 들고 있다 */

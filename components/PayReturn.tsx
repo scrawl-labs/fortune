@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Gender } from "@/lib/types";
 import { httpApi } from "@/lib/api-client";
+import { Writing } from "./Writing";
 import { holdPending, listPurchases, pendingFor, pendingWho, remember } from "./purchases";
 
 /** 결제창에서 받은 인증을 서버에서 확정하고 풀이로 보낸다 */
 export function PayReturn() {
+  const [names, setNames] = useState<string[]>();
+  const [gender, setGender] = useState<Gender>();
   const [error, setError] = useState("");
   /** 승인을 다시 확인해 볼 수 있는 오류인지 */
   const [retry, setRetry] = useState(false);
@@ -34,6 +38,8 @@ export function PayReturn() {
       setError("다른 창에서 이어져서 적은 고민을 찾지 못했어요. 결제는 끝내지 않아서 돈이 빠져나가지 않았어요. 처음부터 다시 해 주세요.");
       return;
     }
+    setNames([input.name, input.partner.name]);
+    setGender(input.gender);
     httpApi.confirm({ ticket, paymentKey }).then(
       ({ token }) => {
         remember(token, `${input.name}, ${input.partner.name}`, ticket);
@@ -47,11 +53,12 @@ export function PayReturn() {
     );
   }, [attempt]);
 
+  if (!error) return <Writing names={names} gender={gender} title="결제 확인하는 중" sub="창을 닫지 마세요" />;
   return (
     <div className="grid h-full place-content-center gap-3 px-6 text-center">
-      <p role={error ? "alert" : "status"} className="mb-1 break-keep">{error || "결제 확인하는 중. 창을 닫지 마세요"}</p>
-      {error && retry && <button onClick={() => { setRetry(false); setAttempt(attempt + 1); }} className="btn">다시 확인</button>}
-      {error && <button onClick={() => window.location.replace("/")} className={retry ? "btn-line" : "btn"}>돌아가기</button>}
+      <p role="alert" className="mb-1 break-keep">{error}</p>
+      {retry && <button onClick={() => { setRetry(false); setAttempt(attempt + 1); }} className="btn">다시 확인</button>}
+      <button onClick={() => window.location.replace("/")} className={retry ? "btn-line" : "btn"}>돌아가기</button>
     </div>
   );
 }
