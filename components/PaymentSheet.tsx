@@ -76,7 +76,7 @@ export function PaymentSheet({ api, who, gender, chapters, onClose, onLeave, onP
       </div>
       <div className="px-6 pt-5 pb-3">
         <h2 id="pay-title" className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{ctaOf(who, gender)}</h2>
-        <p className="mt-1.5 text-[15px] text-soft">사주로 보는 1:1 풀이 {chapters.length}장이에요. 한 번 결제하면 {nameOf("nuna", gender)}와 {nameOf("chingu", gender)} 얘기를 둘 다 들을 수 있어요.</p>
+        <p className="mt-1.5 text-[15px] break-keep text-soft">사주로 보는 1:1 풀이 {chapters.length}장이에요.<span className="block text-balance">한 번 결제하면 {nameOf("nuna", gender)}와 {nameOf("chingu", gender)} 얘기를 둘 다 들을 수 있어요.</span></p>
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {chapters.map((c) => <li key={c} className="rounded-full bg-paper px-3 py-1 text-[14px] font-medium">{c}</li>)}
         </ul>
