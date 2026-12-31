@@ -5,3 +5,4 @@ out-preview
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
+/app.zip

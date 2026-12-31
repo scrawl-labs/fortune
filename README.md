@@ -38,11 +38,18 @@ lib/
 
 ## 배포
 
-`Dockerfile`로 묶어 서버 한 대에서 돌리고 앞에 CloudFront를 둔다. 환경 변수는 `.env.example`에 있고 이미지에는 넣지 않는다.
+CloudFront 뒤의 Lambda 하나에서 돌린다. 브랜치에 올리면 GitHub Actions가 시험을 돌리고 코드를 바꾼다.
 
-- `/_next/static/*`만 캐시한다. 나머지는 캐시를 끄고(CachingDisabled) 모든 메서드, 쿠키, 쿼리를 서버로 넘긴다. 첫 화면을 캐시하면 초대 확인을 건너뛴다.
-- 풀이는 장마다 나눠 보내므로 원본 응답 제한 시간을 60초로 둔다.
-- 서버 상태 확인 주소는 `/healthz`다.
+처음 한 번만:
+
+1. AWS 콘솔을 서울 리전으로 두고 CloudFormation에서 스택을 만든다. `deploy/aws.yaml`을 올리고 스택 이름은 꼭 `saju`로 한다. 키는 여기에만 넣는다. GitHub에는 넣지 않는다.
+2. 스택의 Outputs에 나온 `DeployRoleArn`을 GitHub 저장소의 Settings > Secrets and variables > Actions > Variables에 `AWS_ROLE_ARN`으로 넣는다.
+3. Actions의 "배포"에서 Run workflow를 누른다. 끝나면 Outputs의 `Site` 주소로 연다.
+
+키나 초대 암호를 바꿀 때는 같은 스택에서 Update를 누르고 그 칸만 고친다. 올라간 코드는 그대로 남는다.
+
+- `/_next/static/*`만 캐시한다. 첫 화면을 캐시하면 초대 확인을 건너뛴다.
+- 배포할 브랜치를 바꾸면 `.github/workflows/deploy.yml`의 branches와 스택의 `GitHubSubject`를 같이 바꾼다.
 
 ## 출시 전에 할 일
 
